@@ -12,6 +12,7 @@ import { env } from "./env";
 import { BOOK, SITE } from "./site";
 import { ALL_CHAPTERS, PARTS } from "@/content/book";
 import { chapterTeaser } from "@/content/book-teasers";
+import { chapterHolds } from "@/content/book-blocks";
 
 /*
  * Part 1 by email. Someone asks for the free chapters; we send them once, right away
@@ -136,7 +137,7 @@ export function leadMessage(step: 1 | 2 | 3, ctx: { token: string; chapter?: str
       `Chapter ${ch.id}: ${ch.title}`,
       ...(teaser ? [`“${teaser}”`] : []),
       "",
-      `The rest of page ${ch.page} has the exact words, the weak version beside the good one, and the research behind it.`,
+      "The rest of page " + ch.page + " has " + chapterHolds(ch.id) + ".",
       `The full book: ${utm("/book", 2)} (${BOOK.priceLabel}, ${BOOK.refundDays}-day refund).`,
       `Or find the chapter for a different moment: ${utm("/situations", 2)}`,
       "",
@@ -148,7 +149,7 @@ export function leadMessage(step: 1 | 2 | 3, ctx: { token: string; chapter?: str
         P("You read Part 1. Here’s how the chapter for the page you came from opens:"),
         `<p style="margin:0 0 8px;font-size:15px;font-weight:600;color:#1f2430">Chapter ${escapeHtml(ch.id)}: ${escapeHtml(ch.title)}</p>`,
         ...(teaser ? [`<blockquote style="margin:0 0 16px;padding-left:14px;border-left:3px solid #e9a93b;font-family:Georgia,serif;font-style:italic;font-size:16px;line-height:1.6;color:#3a4050">${escapeHtml(teaser)}</blockquote>`] : []),
-        P(`The rest of page ${ch.page} has the exact words, the weak version beside the good one, and the research behind it.`),
+        P("The rest of page " + ch.page + " has " + chapterHolds(ch.id) + "."),
         BTN(utm("/book", 2), `Get the book · ${BOOK.priceLabel}`),
         P(`Facing a different moment? ${link(utm("/situations", 2), "The Situation Finder")} sends you to the right chapter.`),
       ],
@@ -164,7 +165,7 @@ export function leadMessage(step: 1 | 2 | 3, ctx: { token: string; chapter?: str
     "",
     ...rest.map((p) => `Part ${p.n}: ${p.title}`),
     "",
-    "Every chapter fits on one page: what to do tonight, the exact words, the weak version beside the good one, and the research behind it.",
+    "Every chapter fits on one page. Across the book: the exact words where a line matters, the weak version beside the good one, the mistakes to avoid and the research behind the advice.",
     `The full book: ${utm("/book", 3)} (${BOOK.priceLabel}, once, with a ${BOOK.refundDays}-day refund).`,
     "",
     "This is the last email in this short series.",
@@ -176,7 +177,7 @@ export function leadMessage(step: 1 | 2 | 3, ctx: { token: string; chapter?: str
     [
       P("Part 1 was the foundation. Here’s what the rest of the book covers, one page per problem:"),
       `<ul style="margin:0 0 16px;padding-left:20px;font-size:15px;line-height:1.7;color:#1f2430">${rest.map((p) => `<li>Part ${p.n}: ${escapeHtml(p.title)}</li>`).join("")}</ul>`,
-      P("Every chapter fits on one page: what to do tonight, the exact words, the weak version beside the good one, and the research behind it."),
+      P("Every chapter fits on one page. Across the book: the exact words where a line matters, the weak version beside the good one, the mistakes to avoid and the research behind the advice."),
       BTN(utm("/book", 3), `Get the book · ${BOOK.priceLabel}`),
       P(`${BOOK.priceLabel}, once, with a ${BOOK.refundDays}-day refund. This is the last email in this short series.`),
     ],

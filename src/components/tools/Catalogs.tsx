@@ -1,7 +1,8 @@
-import type { DecoderTool, LadderTool } from "@/content/tools/types";
+import type { DecoderTool, LadderTool, LookupTool } from "@/content/tools/types";
 
 export const DECODER_ID = "all-phrases";
 export const LADDER_ID = "the-ladder";
+export const LOOKUP_ID = "full-list";
 
 /**
  * Every phrase the decoder knows, server-rendered and grouped, with what it usually means and
@@ -86,6 +87,52 @@ export function LadderCatalog({ tool }: { tool: LadderTool }) {
           </div>
         );
       })}
+    </section>
+  );
+}
+
+/** Every entry a lookup holds, grouped, with its one-line answer and the chapter it comes from. */
+export function LookupCatalog({ tool }: { tool: LookupTool }) {
+  const groups = tool.groups.map((g) => ({ ...g, items: tool.entries.filter((e) => e.group === g.id) })).filter((g) => g.items.length);
+  return (
+    <section aria-labelledby={LOOKUP_ID} className="slab mt-8 px-5 py-7 sm:px-8 sm:py-9">
+      <h2 id={LOOKUP_ID} className="headline scroll-mt-28 text-[1.55rem] leading-tight text-ink sm:text-[1.8rem]">
+        {tool.catalog.title}
+      </h2>
+      {tool.catalog.intro ? <p className="mt-2 max-w-2xl text-[0.98rem] leading-relaxed text-ink-3">{tool.catalog.intro}</p> : null}
+      {groups.length > 1 ? (
+        <nav aria-label="Jump to a group" className="mt-5 flex flex-wrap gap-2">
+          {groups.map((g) => (
+            <a key={g.id} href={"#" + LOOKUP_ID + "-" + g.id} className="chip">
+              {g.label ?? g.heading} <span className="whitespace-nowrap text-ink-4">· {g.items.length}</span>
+            </a>
+          ))}
+        </nav>
+      ) : null}
+      {groups.map((g) => (
+        <div key={g.id} className="mt-9">
+          <h3 id={LOOKUP_ID + "-" + g.id} className="scroll-mt-28 text-[1.22rem] font-semibold leading-snug text-ink">
+            {g.heading}
+          </h3>
+          {g.intro ? <p className="mt-1.5 max-w-2xl text-[0.95rem] leading-relaxed text-ink-3">{g.intro}</p> : null}
+          <dl className="mt-3 grid gap-2">
+            {g.items.map((e) => (
+              <div key={e.id} id={LOOKUP_ID + "-" + e.id} className="scroll-mt-28 rounded-2xl bg-slab-2 px-4 py-3">
+                <dt className="text-[1rem] font-semibold text-ink">{e.label}</dt>
+                <dd className="mt-1 text-[0.95rem] leading-relaxed text-ink-2">{e.short}</dd>
+                <dd className="mt-1 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink-4">Chapter {e.chapter}</dd>
+                {e.href ? (
+                  <dd className="mt-1 text-[0.88rem]">
+                    <a href={e.href} className="font-semibold text-accent-text underline-offset-4 hover:underline">
+                      The full guide →
+                    </a>
+                  </dd>
+                ) : null}
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
     </section>
   );
 }

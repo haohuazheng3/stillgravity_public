@@ -10,9 +10,10 @@ import { categoryBySlug } from "@/content/categories";
 import { ALL_CHAPTERS, chapterById } from "@/content/book";
 import { toolById, toolChapters } from "@/content/tools";
 import { chapterTeaser } from "@/content/book-teasers";
+import { chapterHolds } from "@/content/book-blocks";
 import { ToolRunner, type ChapterInfo } from "@/components/tools/ToolRunner";
 import { CATALOG_ID, ToolCatalog } from "@/components/tools/ToolCatalog";
-import { DECODER_ID, DecoderCatalog, LADDER_ID, LadderCatalog } from "@/components/tools/Catalogs";
+import { DECODER_ID, DecoderCatalog, LADDER_ID, LadderCatalog, LOOKUP_ID, LookupCatalog } from "@/components/tools/Catalogs";
 import { TrendLog } from "@/components/tools/TrendLog";
 import { RedditThreads } from "@/components/blog/RedditThreads";
 import { autolinkTerms, postUrl, relatedPosts, type Post } from "@/lib/blog";
@@ -165,7 +166,7 @@ function BookCTA({ chapter }: { chapter?: string }) {
           <blockquote className="mt-2 border-l-2 border-[#f0b752]/60 pl-3 font-serif text-[0.98rem] italic leading-relaxed text-[#d7dce5]">{teaser}</blockquote>
         ) : null}
         <p className="mt-2 text-[0.92rem] text-[#aeb8c8]">
-          {teaser ? `That’s how the chapter opens. The rest has the exact words, the weak version beside the good one, and the research behind it.` : "Exact words, the weak version beside the good one, and the research behind it."}
+          {ch ? (teaser ? "That’s how the chapter opens. The rest of the page has " : "On this page of the book: ") + chapterHolds(ch.id) + "." : "One page per situation: what to do, the exact words where a line matters, and the research behind the advice."}
         </p>
         <Link href="/book" className="mt-3 inline-flex min-h-[44px] items-center gap-2 text-[0.95rem] font-semibold text-[#f0b752] hover:text-[#f5c76a]">
           See the book · {BOOK.priceLabel} <span aria-hidden>→</span>
@@ -232,18 +233,21 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
   const catalog = tool?.kind === "generator" && tool.catalog ? tool : null;
   const decoder = tool?.kind === "decoder" ? tool : null;
   const ladder = tool?.kind === "ladder" ? tool : null;
+  const lookup = tool?.kind === "lookup" ? tool : null;
   const toc = catalog
     ? [{ id: CATALOG_ID, text: catalog.catalog!.title }, ...post.headings]
     : decoder
       ? [{ id: DECODER_ID, text: decoder.catalog.title }, ...post.headings]
       : ladder
         ? [{ id: LADDER_ID, text: ladder.catalog.title }, ...post.headings]
-        : post.headings;
+        : lookup
+          ? [{ id: LOOKUP_ID, text: lookup.catalog.title }, ...post.headings]
+          : post.headings;
   const chapterMap: Record<string, ChapterInfo> = {};
   if (tool) {
     for (const id of toolChapters(tool)) {
       const c = ALL_CHAPTERS.find((x) => x.id === id);
-      if (c) chapterMap[id] = { id: c.id, title: c.title, page: c.page, teaser: chapterTeaser(c.id) };
+      if (c) chapterMap[id] = { id: c.id, title: c.title, page: c.page, teaser: chapterTeaser(c.id), holds: chapterHolds(c.id) };
     }
   }
 
@@ -359,6 +363,7 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
             {catalog ? <ToolCatalog tool={catalog} /> : null}
             {decoder ? <DecoderCatalog tool={decoder} /> : null}
             {ladder ? <LadderCatalog tool={ladder} /> : null}
+            {lookup ? <LookupCatalog tool={lookup} /> : null}
 
             <div className="slab mt-8 px-5 py-8 sm:px-10 sm:py-12">
               <div className="prose-sg">{body}</div>

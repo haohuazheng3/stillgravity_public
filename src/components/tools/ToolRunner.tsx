@@ -7,9 +7,11 @@ import type {
   CalculatorTool,
   ChatTool,
   CheckerTool,
+  ChecklistTool,
   DecisionTool,
   DecoderTool,
   LadderTool,
+  LookupTool,
   SendCheckTool,
   GeneratorItem,
   GeneratorTool,
@@ -21,10 +23,11 @@ import type {
 } from "@/content/tools/types";
 import { FORMULAS } from "./formulas";
 import { analyzeChat, formatMins, manualChat, parseWhatsApp, readZipText, type ChatMsg, type ChatStats } from "./chat";
-import { buildPlan, checkSend, decodePhrase } from "./logic";
+import { buildPlan, checkSend, checklistProgress, checklistVisible, decodePhrase, lookupResult } from "./logic";
 import { parseJson, useLocal, writeLocal } from "./local";
 
-export type ChapterInfo = { id: string; title: string; page: number; teaser?: string };
+/** `holds` = what the rest of that chapter's page has (src/content/book-blocks.ts), so the card only promises what is there. */
+export type ChapterInfo = { id: string; title: string; page: number; teaser?: string; holds: string };
 
 type Shared = { chapters: Record<string, ChapterInfo>; price: string };
 
@@ -54,6 +57,8 @@ export function ToolRunner({ tool, chapters, price }: { tool: Tool } & Shared) {
         {tool.kind === "sendcheck" ? <SendCheckView tool={tool} {...shared} /> : null}
         {tool.kind === "chat" ? <ChatView tool={tool} {...shared} /> : null}
         {tool.kind === "ladder" ? <LadderView tool={tool} {...shared} /> : null}
+        {tool.kind === "lookup" ? <LookupView tool={tool} {...shared} /> : null}
+        {tool.kind === "checklist" ? <ChecklistView tool={tool} {...shared} /> : null}
       </div>
     </section>
   );
@@ -113,7 +118,7 @@ function ChapterCard({ toolId, chapter: ch, price, result }: { toolId: string; c
         </blockquote>
       ) : null}
       <p className="mt-2 text-[0.9rem] text-[#aeb8c8]">
-        {ch.teaser ? `That’s how page ${ch.page} opens. The rest of the chapter has` : `Page ${ch.page} of What She Won’t Tell You:`} the exact words, the weak version beside the good one, and why it works.
+        {ch.teaser ? "That’s how page " + ch.page + " opens. The rest of the page has" : "Page " + ch.page + " of What She Won’t Tell You has"} {ch.holds}.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link href="/book" className="btn btn-primary btn-sm" onClick={() => track("tool_cta", { tool: toolId, to: "book", result })}>
@@ -137,6 +142,9 @@ function ResultCard({
   children,
   method,
   next,
+  eyebrow = "Your result",
+  moveLabel = "Your move",
+  methodLabel = "How this result is worked out",
 }: {
   toolId: string;
   result: ToolResult;
@@ -145,17 +153,21 @@ function ResultCard({
   restartLabel?: string;
   children?: ReactNode;
   method?: string;
+  /** Lookups and checklists name these three in their own words. */
+  eyebrow?: string;
+  moveLabel?: string;
+  methodLabel?: string;
 } & Shared) {
-  const ch = chapters[result.chapter];
+  const ch = result.chapter ? chapters[result.chapter] : undefined;
   const step = result.next ?? next;
   const tone = TONE[result.tone];
   return (
     <div aria-live="polite" className={`slab-inset relative overflow-hidden px-5 py-5 sm:px-6 before:absolute before:inset-y-4 before:left-0 before:w-[3px] before:rounded-r-full ${tone.ring}`}>
-      <p className={`text-[0.74rem] font-semibold uppercase tracking-[0.16em] ${tone.label}`}>Your result</p>
+      <p className={`text-[0.74rem] font-semibold uppercase tracking-[0.16em] ${tone.label}`}>{eyebrow}</p>
       <h3 className="headline mt-2 text-[1.45rem] leading-snug text-ink sm:text-[1.6rem]">{result.title}</h3>
       <p className="mt-3 text-[1rem] leading-relaxed text-ink-2">{result.verdict}</p>
       {children}
-      <p className="mt-4 text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-ink-4">Your move</p>
+      <p className="mt-4 text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-ink-4">{moveLabel}</p>
       <p className="mt-1 text-[1rem] leading-relaxed text-ink">{result.move}</p>
       {result.say ? (
         <div className="mt-4 flex items-start gap-3 rounded-2xl bg-slab-2 px-4 py-3">
@@ -167,7 +179,7 @@ function ResultCard({
       {ch ? <ChapterCard toolId={toolId} chapter={ch} price={price} result={result.id} /> : null}
       {method ? (
         <details className="mt-4 text-[0.88rem] text-ink-3">
-          <summary className="cursor-pointer select-none font-semibold text-ink-3 hover:text-ink">How this result is worked out</summary>
+          <summary className="cursor-pointer select-none font-semibold text-ink-3 hover:text-ink">{methodLabel}</summary>
           <p className="mt-2 leading-relaxed">{method}</p>
         </details>
       ) : null}
@@ -1119,6 +1131,178 @@ function LadderView({ tool, chapters, price }: { tool: LadderTool } & Shared) {
       </button>
       {tool.next ? <NextStep toolId={tool.id} next={tool.next} /> : null}
       {ch ? <ChapterCard toolId={tool.id} chapter={ch} price={price} /> : null}
+    </div>
+  );
+}
+
+/* ---------- lookup ---------- */
+
+function LookupView({ tool, ...shared }: { tool: LookupTool } & Shared) {
+  const [id, setId] = useState<string | null>(null);
+  const start = useStartOnce(tool.id);
+  const entry = tool.entries.find((e) => e.id === id) ?? null;
+
+  if (entry) {
+    return (
+      <div>
+        <p className="mb-3 text-[0.9rem] text-ink-3">
+          {tool.labels.picked}: <span className="font-semibold text-ink">{entry.label}</span>
+        </p>
+        <ResultCard
+          toolId={tool.id}
+          result={lookupResult(tool, entry)}
+          method={tool.method}
+          eyebrow={tool.labels.result}
+          moveLabel={tool.labels.move}
+          methodLabel={tool.labels.source}
+          restartLabel={tool.labels.again}
+          onRestart={() => setId(null)}
+          {...shared}
+        />
+      </div>
+    );
+  }
+  return (
+    <div>
+      {tool.groups.map((g) => {
+        const items = tool.entries.filter((e) => e.group === g.id);
+        if (!items.length) return null;
+        return (
+          <fieldset key={g.id} className="mb-4">
+            <legend className="text-[0.92rem] font-semibold text-ink">{g.label ?? g.heading}</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {items.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className="chip"
+                  onClick={() => {
+                    start();
+                    setId(e.id);
+                    track("tool_complete", { tool: tool.id, result: e.id });
+                  }}
+                >
+                  {e.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- checklist ---------- */
+
+type CheckSave = { setting: string | null; done: string[] };
+
+function ChecklistView({ tool, ...shared }: { tool: ChecklistTool } & Shared) {
+  const key = "sg_check_" + tool.id;
+  const raw = useLocal(key);
+  const stored = useMemo(() => parseJson<CheckSave>(raw), [raw]);
+  // If the browser refuses storage, the ticks live in memory for this visit.
+  const [memory, setMemory] = useState<CheckSave | null>(null);
+  const begin = useStartOnce(tool.id);
+  const saved = memory ?? stored;
+  const options = tool.setting?.options ?? [];
+  const setting = options.some((o) => o.value === saved?.setting) ? saved!.setting : (options[0]?.value ?? null);
+  const done = useMemo(() => (Array.isArray(saved?.done) ? saved!.done.filter((x) => typeof x === "string") : []), [saved]);
+  const ticked = new Set(done);
+  const visible = checklistVisible(tool, setting);
+  const shown = new Set(visible.map((v) => v.item.id));
+  const p = checklistProgress(tool, done, setting);
+
+  const save = (next: CheckSave) => {
+    if (!writeLocal(key, JSON.stringify(next)) || memory) setMemory(next);
+  };
+
+  return (
+    <div>
+      {tool.setting ? (
+        <fieldset>
+          <legend className="text-[0.95rem] font-semibold text-ink">{tool.setting.label}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {options.map((o) => (
+              <button key={o.value} type="button" className="chip" data-selected={setting === o.value ? "true" : undefined} aria-pressed={setting === o.value} onClick={() => save({ setting: o.value, done })}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <div className={tool.setting ? "mt-5" : ""}>
+        <div className="flex justify-between text-[0.8rem] text-ink-4">
+          <span>
+            {p.done} of {p.total} {tool.unit} done
+          </span>
+          <span>{p.pct}%</span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slab-2">
+          <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: p.pct + "%" }} />
+        </div>
+      </div>
+      {tool.groups.map((g) => {
+        const items = g.items.filter((it) => shown.has(it.id));
+        if (!items.length) return null;
+        const n = items.filter((it) => ticked.has(it.id)).length;
+        return (
+          <fieldset key={g.id} className="mt-5">
+            <legend className="text-[1rem] font-semibold text-ink">
+              {g.heading} <span className="condensed whitespace-nowrap text-ink-4">· {n}/{items.length}</span>
+            </legend>
+            {g.intro ? <p className="mt-1 text-[0.9rem] leading-relaxed text-ink-3">{g.intro}</p> : null}
+            <ul className="mt-2 grid gap-2">
+              {items.map((it) => {
+                const on = ticked.has(it.id);
+                return (
+                  <li key={it.id}>
+                    <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-slab-2 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        className="mt-[0.2rem] h-5 w-5 shrink-0 accent-[var(--accent)]"
+                        checked={on}
+                        onChange={() => {
+                          begin();
+                          const next = on ? done.filter((x) => x !== it.id) : [...done, it.id];
+                          save({ setting, done: next });
+                          if (!on) {
+                            const after = checklistProgress(tool, next, setting);
+                            track("tool_progress", { tool: tool.id, item: it.id });
+                            if (after.done === after.total) track("tool_complete", { tool: tool.id, result: after.result.id });
+                          }
+                        }}
+                      />
+                      <span className="min-w-0">
+                        <span className={"block text-[0.98rem] leading-relaxed " + (on ? "text-ink-3 line-through decoration-ink-4/50" : "text-ink")}>{it.text}</span>
+                        {it.why ? <span className="mt-0.5 block text-[0.86rem] leading-relaxed text-ink-4">{it.why}</span> : null}
+                        {it.chapter ? <span className="mt-1 block text-[0.74rem] font-semibold uppercase tracking-[0.12em] text-ink-4">Chapter {it.chapter}</span> : null}
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        );
+      })}
+      <p className="mt-4 text-[0.9rem] leading-relaxed text-ink-3">{tool.note}</p>
+      <p className="mt-2 text-[0.8rem] text-ink-4">Your ticks are saved in this browser only.</p>
+      {p.done > 0 ? (
+        <div className="mt-5">
+          <ResultCard toolId={tool.id} result={p.result} next={tool.next} method={tool.method} eyebrow="Where you stand" restartLabel="Clear every tick" onRestart={() => save({ setting, done: [] })} {...shared}>
+            <p className="condensed mt-3 text-[2rem] font-semibold text-ink">
+              {p.done}
+              <span className="text-[1rem] text-ink-4">/{p.total}</span>
+            </p>
+            {p.nextUp ? (
+              <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-2">
+                <span className="font-semibold text-ink">Next up:</span> {p.nextUp.item.text}
+              </p>
+            ) : null}
+          </ResultCard>
+        </div>
+      ) : null}
     </div>
   );
 }

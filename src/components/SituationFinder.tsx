@@ -11,6 +11,8 @@ export interface ChapterInfo {
   page: number;
   /** How the chapter opens, verbatim (only sent for the chapters situations point to). */
   teaser?: string;
+  /** What the rest of the chapter's page has (src/content/book-blocks.ts). */
+  holds: string;
 }
 
 /**
@@ -113,7 +115,7 @@ export function SituationFinder({
             {ch.teaser ? (
               <blockquote className="mt-2 border-l-2 border-[#f0b752]/60 pl-3 font-serif text-[0.95rem] italic leading-relaxed text-[#d7dce5]">{ch.teaser}</blockquote>
             ) : null}
-            <p className="mt-2 font-sans text-[0.82rem] text-[#8f9bb0]">Page {ch.page} · exact words, the weak version beside the good one</p>
+            <p className="mt-2 font-sans text-[0.82rem] text-[#8f9bb0]">Page {ch.page} · {ch.holds}</p>
           </div>
         ) : null}
         <div className="mt-6 flex flex-wrap gap-2.5">

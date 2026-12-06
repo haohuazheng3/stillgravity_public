@@ -25,8 +25,12 @@ export interface ToolResult {
   move: string;
   /** Optional exact words to adapt. */
   say?: string;
-  /** Book chapter with the full playbook, e.g. "5.1". */
-  chapter: string;
+  /**
+   * Book chapter with the full playbook, e.g. "5.1". Left out only when the honest result
+   * sends the reader somewhere else ("this book isn't for you"): then no chapter card is
+   * shown, and the result carries its own `next` unless it is a stop.
+   */
+  chapter?: string;
   tone: Tone;
   /** Overrides the tool's next step for this result. */
   next?: ToolNext;
@@ -320,4 +324,82 @@ export interface LadderTool {
   next?: ToolNext;
 }
 
-export type Tool = QuizTool | DecisionTool | CalculatorTool | GeneratorTool | CheckerTool | DecoderTool | SendCheckTool | ChatTool | LadderTool;
+/* ---------- lookup: pick one entry (a term, a situation) and get its answer ---------- */
+
+export interface LookupEntry {
+  id: string;
+  /** What the reader picks: "Soft no", "Left on read". */
+  label: string;
+  /** Catalog group id. */
+  group: string;
+  /** The answer in one line; shown in the full list under the tool. */
+  short: string;
+  /** The answer card: verdict = what it means, move = what to do with it. */
+  title: string;
+  verdict: string;
+  move: string;
+  /** Optional exact words to adapt. */
+  say?: string;
+  /** Book chapter the entry comes from, e.g. "11.3". */
+  chapter: string;
+  tone?: Tone;
+  /** A guide that covers this entry in depth. */
+  href?: string;
+}
+
+export interface LookupTool {
+  kind: "lookup";
+  id: string;
+  name: string;
+  intro: string;
+  /** The words around a pick: what was picked ("Term"), the eyebrow over the answer, the label over the move, the source line and the "pick again" button. */
+  labels: { picked: string; result: string; move: string; source: string; again: string };
+  groups: { id: string; heading: string; label?: string; intro?: string }[];
+  entries: LookupEntry[];
+  method: string;
+  next?: ToolNext;
+  /** Server-rendered list of every entry, grouped. */
+  catalog: { title: string; intro?: string };
+}
+
+/* ---------- checklist: tick items off, progress saved in the browser ---------- */
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  /** One short line: why it is on the list. */
+  why?: string;
+  /** Book chapter that covers it, e.g. "6.1". */
+  chapter?: string;
+  /** Setting values this item fits; none = every setting. */
+  tags?: string[];
+}
+
+export interface ChecklistGroup {
+  id: string;
+  heading: string;
+  intro?: string;
+  items: ChecklistItem[];
+}
+
+export interface ChecklistTool {
+  kind: "checklist";
+  id: string;
+  name: string;
+  intro: string;
+  /** Optional choice above the list; items tagged for another choice are left out. The first option shows everything. */
+  setting?: { label: string; options: { value: string; label: string }[] };
+  groups: ChecklistGroup[];
+  /** Share of the listed items ticked (0–100, rounded down) → result id. */
+  bands: { min: number; max: number; result: string }[];
+  results: ToolResult[];
+  /** Plural noun for the progress line: "tasks", "items". */
+  unit: string;
+  /** Shown under the list. */
+  note: string;
+  /** How the result is worked out, shown under the result. */
+  method: string;
+  next?: ToolNext;
+}
+
+export type Tool = QuizTool | DecisionTool | CalculatorTool | GeneratorTool | CheckerTool | DecoderTool | SendCheckTool | ChatTool | LadderTool | LookupTool | ChecklistTool;

@@ -31,6 +31,14 @@ const FACTS: [string, string][] = [
   ["Free sample", `All of Part 1 (${PARTS[0].chapters.length} chapters)`],
 ];
 
+/** The toolkit pages that also exist as free tools on the site, by toolkit title. */
+const TOOLKIT_FREE: Record<string, { href: string; label: string }> = {
+  "The 30-day reset": { href: "/blog/the-book/30-day-dating-reset", label: "Use the free checklist" },
+  "Texting cheat sheet": { href: "/blog/the-book/texting-rules-cheat-sheet", label: "Use the free cheat sheet" },
+  "First-date checklist": { href: "/blog/the-book/first-date-checklist-for-men", label: "Use the free checklist" },
+  "Field glossary": { href: "/blog/the-book/what-she-wont-tell-you-glossary", label: "Look up all 18 terms" },
+};
+
 const FOR = [
   "You replay conversations at 2 a.m., hunting for the one wrong word.",
   "You get matches, numbers or first dates, and then it quietly fades.",
@@ -116,8 +124,8 @@ export default function BookPage() {
           <p className="mt-4 text-[1.06rem] leading-relaxed text-ink-2">
             {BOOK.displayTitle} is a dating guide for men, written and published by {SITE.name} in 2026. It is a {BOOK.pages}-page PDF
             of {BOOK.chapters} one-page chapters in {BOOK.parts} parts: approaching, texting, reading her signals, dates, the talking
-            stage, rejection and relationships, plus the habits and confidence underneath them. Each chapter covers one situation,
-            with the words to use and the reason they work. It costs {BOOK.priceLabel} once, and Part 1 is free to read.
+            stage, rejection and relationships, plus the habits and confidence underneath them. Each chapter covers one situation:
+            what to do, the words to use where a line matters, and the reason it works. It costs {BOOK.priceLabel} once, and Part 1 is free to read.
           </p>
           <dl className="mt-6 grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {FACTS.map(([k, v]) => (
@@ -192,6 +200,13 @@ export default function BookPage() {
           lede="From the first hello to the first fight, and the deeper skills that make scripts unnecessary: reading people, leading with calm, and building a life that is attractive on its own."
         />
         <PartsAccordion openFirst />
+        <p className="mt-5 text-[0.92rem] text-ink-4">
+          Want more than the titles?{" "}
+          <Link href="/blog/the-book/what-she-wont-tell-you-chapters" className="text-ink-3 underline underline-offset-4 hover:text-ink">
+            Read all {BOOK.chapters} chapters in one line each
+          </Link>
+          .
+        </p>
       </Section>
 
       {/* ---------- Toolkit ---------- */}
@@ -203,6 +218,13 @@ export default function BookPage() {
               <p className="text-[0.8rem] font-semibold text-accent-text">Page {t.pages}</p>
               <p className="mt-2 text-[1.12rem] font-semibold text-ink">{t.title}</p>
               <p className="mt-2 text-[0.94rem] leading-relaxed text-ink-3">{t.blurb}</p>
+              {TOOLKIT_FREE[t.title] && (
+                <p className="mt-3 text-[0.9rem]">
+                  <Link href={TOOLKIT_FREE[t.title].href} className="text-ink-3 underline underline-offset-4 hover:text-ink">
+                    {TOOLKIT_FREE[t.title].label}
+                  </Link>
+                </p>
+              )}
             </div>
           ))}
           <div className="slab-inset flex flex-col justify-center p-6">
@@ -246,6 +268,13 @@ export default function BookPage() {
             </ul>
           </div>
         </div>
+        <p className="mt-5 text-[0.92rem] text-ink-4">
+          Not sure which side you’re on?{" "}
+          <Link href="/blog/the-book/who-what-she-wont-tell-you-is-for" className="text-ink-3 underline underline-offset-4 hover:text-ink">
+            Seven questions give an honest answer
+          </Link>
+          , including “this book isn’t for you.”
+        </p>
       </Section>
 
       <Section>

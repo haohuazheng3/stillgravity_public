@@ -7,6 +7,7 @@ import { SITUATION_GROUPS } from "@/content/situations";
 import { pageMetadata } from "@/lib/seo";
 import { BOOK } from "@/lib/site";
 import { chapterTeaser } from "@/content/book-teasers";
+import { chapterHolds } from "@/content/book-blocks";
 
 const SITUATION_CHAPTERS = new Set(SITUATION_GROUPS.flatMap((g) => g.items.map((s) => s.chapter)));
 
@@ -19,7 +20,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function SituationsPage() {
-  const chapters: Record<string, ChapterInfo> = Object.fromEntries(ALL_CHAPTERS.map((c) => [c.id, { id: c.id, title: c.title, page: c.page, ...(SITUATION_CHAPTERS.has(c.id) ? { teaser: chapterTeaser(c.id) } : {}) }]));
+  const chapters: Record<string, ChapterInfo> = Object.fromEntries(ALL_CHAPTERS.map((c) => [c.id, { id: c.id, title: c.title, page: c.page, holds: chapterHolds(c.id), ...(SITUATION_CHAPTERS.has(c.id) ? { teaser: chapterTeaser(c.id) } : {}) }]));
   return (
     <>
       <Container className="pt-10 sm:pt-14">
@@ -72,8 +73,8 @@ export default function SituationsPage() {
           ))}
         </div>
         <p className="mt-6 text-[0.92rem] text-ink-4">
-          The first moves above are summaries. The chapters give you the exact words, the weak version beside the good one, and the
-          research behind each move.{" "}
+          The first moves above are summaries. The chapters hold the rest: the exact words where a line matters, the mistakes to
+          avoid and the research behind the advice.{" "}
           <Link href="/book/sample" className="text-ink-3 underline underline-offset-4 hover:text-ink">
             Read Part 1 free
           </Link>

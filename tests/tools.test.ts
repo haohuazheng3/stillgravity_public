@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { analyzeChat, manualChat, parseWhatsApp, readZipText } from "@/components/tools/chat";
-import { buildPlan, checkSend, decodePhrase, trendVerdict, type TrendDay } from "@/components/tools/logic";
+import { buildPlan, checkSend, checklistProgress, checklistVisible, decodePhrase, lookupResult, trendVerdict, type TrendDay } from "@/components/tools/logic";
 import { FORMULAS } from "@/components/tools/formulas";
-import type { DecoderTool, LadderTool, SendCheckTool } from "@/content/tools/types";
+import type { ChecklistTool, DecoderTool, LadderTool, LookupTool, SendCheckTool, ToolResult } from "@/content/tools/types";
 
 const IOS = [
   "[1/5/26, 9:15:23 PM] Sam: ‎hey you",
@@ -216,6 +216,78 @@ describe("ladder", () => {
   it("climbs one level every perLevel days and stays at the top", () => {
     expect(buildPlan(tool, 2, "gym").map((p) => p.level)).toEqual([2, 2, 3, 3, 3, 3, 3]);
     expect(buildPlan(tool, 1, "any")).toHaveLength(7);
+  });
+});
+
+describe("lookup", () => {
+  const tool: LookupTool = {
+    kind: "lookup",
+    id: "g",
+    name: "",
+    intro: "",
+    labels: { picked: "Term", result: "What it means", move: "How to use it", source: "Where it comes from", again: "Another" },
+    groups: [{ id: "a", heading: "A" }],
+    entries: [
+      { id: "soft-no", label: "Soft no", group: "a", short: "s", title: "t", verdict: "v", move: "m", chapter: "11.3", href: "/blog/x/y" },
+      { id: "dtr", label: "DTR", group: "a", short: "s", title: "t", verdict: "v", move: "m", chapter: "7.4", tone: "mixed" },
+    ],
+    method: "",
+    next: { href: "/book", label: "the book" },
+    catalog: { title: "" },
+  };
+  it("turns an entry into a result card with its chapter", () => {
+    const r = lookupResult(tool, tool.entries[0]);
+    expect(r.chapter).toBe("11.3");
+    expect(r.tone).toBe("good");
+    expect(r.next?.href).toBe("/blog/x/y");
+  });
+  it("falls back to the tool's next step and keeps an entry's own tone", () => {
+    const r = lookupResult(tool, tool.entries[1]);
+    expect(r.next?.href).toBe("/book");
+    expect(r.tone).toBe("mixed");
+  });
+});
+
+describe("checklist", () => {
+  const res = (id: string): ToolResult => ({ id, title: id, verdict: "v", move: "m", chapter: "6.1", tone: "mixed" });
+  const tool: ChecklistTool = {
+    kind: "checklist",
+    id: "c",
+    name: "",
+    intro: "",
+    setting: { label: "", options: [{ value: "both", label: "Both" }, { value: "apps", label: "Apps" }, { value: "person", label: "In person" }] },
+    groups: [
+      { id: "g1", heading: "One", items: [{ id: "a", text: "a" }, { id: "b", text: "b", tags: ["apps"] }] },
+      { id: "g2", heading: "Two", items: [{ id: "c", text: "c", tags: ["person"] }, { id: "d", text: "d" }] },
+    ],
+    bands: [
+      { min: 0, max: 49, result: "start" },
+      { min: 50, max: 99, result: "mid" },
+      { min: 100, max: 100, result: "done" },
+    ],
+    results: [res("start"), res("mid"), res("done")],
+    unit: "items",
+    note: "",
+    method: "",
+  };
+  it("lists everything for the first setting and filters by tag for the others", () => {
+    expect(checklistVisible(tool, "both").map((v) => v.item.id)).toEqual(["a", "b", "c", "d"]);
+    expect(checklistVisible(tool, null).map((v) => v.item.id)).toEqual(["a", "b", "c", "d"]);
+    expect(checklistVisible(tool, "apps").map((v) => v.item.id)).toEqual(["a", "b", "d"]);
+    expect(checklistVisible(tool, "person").map((v) => v.item.id)).toEqual(["a", "c", "d"]);
+  });
+  it("counts only listed items and names the next open one", () => {
+    const p = checklistProgress(tool, ["a", "c"], "apps");
+    expect([p.done, p.total, p.pct]).toEqual([1, 3, 33]);
+    expect(p.result.id).toBe("start");
+    expect(p.nextUp?.item.id).toBe("b");
+  });
+  it("moves through the bands and finishes at 100%", () => {
+    expect(checklistProgress(tool, ["a", "b"], "both").result.id).toBe("mid");
+    const all = checklistProgress(tool, ["a", "b", "c", "d"], "both");
+    expect(all.result.id).toBe("done");
+    expect(all.nextUp).toBeNull();
+    expect(checklistProgress(tool, [], "both").pct).toBe(0);
   });
 });
 

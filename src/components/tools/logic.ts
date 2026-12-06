@@ -1,4 +1,4 @@
-import type { DecoderPhrase, DecoderTool, LadderStep, LadderTool, ReadingKey, SendCheckTool, SendRule, ToolResult, Tone } from "@/content/tools/types";
+import type { ChecklistItem, ChecklistTool, DecoderPhrase, DecoderTool, LadderStep, LadderTool, LookupEntry, LookupTool, ReadingKey, SendCheckTool, SendRule, ToolResult, Tone } from "@/content/tools/types";
 
 /* ---------- decoder ---------- */
 
@@ -83,6 +83,42 @@ export function buildPlan(tool: LadderTool, start: number, setting: string): { d
     out.push({ day, level, step });
   }
   return out;
+}
+
+/* ---------- lookup ---------- */
+
+/** An entry as a result card. Entries have no verdict to soften, so the tone defaults to neutral-good. */
+export function lookupResult(tool: LookupTool, entry: LookupEntry): ToolResult {
+  return {
+    id: entry.id,
+    title: entry.title,
+    verdict: entry.verdict,
+    move: entry.move,
+    say: entry.say,
+    chapter: entry.chapter,
+    tone: entry.tone ?? "good",
+    next: entry.href ? { href: entry.href, label: "the full guide to this one" } : tool.next,
+  };
+}
+
+/* ---------- checklist ---------- */
+
+/** The first option of a checklist's setting shows every item; the others filter by tag. */
+export function checklistVisible(tool: ChecklistTool, setting: string | null): { group: string; item: ChecklistItem }[] {
+  const all = !tool.setting || setting === null || setting === tool.setting.options[0]?.value;
+  return tool.groups.flatMap((g) => g.items.filter((it) => all || !it.tags?.length || it.tags.includes(setting!)).map((item) => ({ group: g.id, item })));
+}
+
+/** Progress over the items that are listed for this setting; ticks on hidden items don't count. */
+export function checklistProgress(tool: ChecklistTool, ticked: string[], setting: string | null) {
+  const visible = checklistVisible(tool, setting);
+  const set = new Set(ticked);
+  const done = visible.filter((v) => set.has(v.item.id)).length;
+  const total = visible.length;
+  const pct = total ? Math.floor((done / total) * 100) : 0;
+  const band = tool.bands.find((b) => pct >= b.min && pct <= b.max) ?? tool.bands[0];
+  const nextUp = visible.find((v) => !set.has(v.item.id)) ?? null;
+  return { done, total, pct, result: tool.results.find((r) => r.id === band.result)!, nextUp };
 }
 
 /* ---------- trend log ---------- */

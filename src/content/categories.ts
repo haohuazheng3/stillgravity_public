@@ -181,6 +181,22 @@ export const CATEGORIES: Category[] = [
       { q: "How do I stop being boring?", a: "Ask follow-up questions and share real opinions. Most men who feel boring are playing it safe: neutral topics, short answers, no stories. Curiosity and a little self-disclosure fix most of it within a few conversations." },
     ],
   },
+  {
+    slug: "the-book",
+    name: "Inside the book",
+    title: "What She Won’t Tell You: chapters, terms and the toolkit pages, opened up",
+    description:
+      "Inside What She Won’t Tell You, Still Gravity’s dating book for men: all 83 chapters in one line each, who the book is for, its glossary, and its toolkit pages as free tools.",
+    intro:
+      "What She Won’t Tell You is one book with 83 one-page chapters. These pages show what is in it before you buy: every chapter in a line, the terms it uses, who it fits, and the back-of-the-book toolkit turned into tools you can use tonight.",
+    chapters: ["1.2", "4.1", "5.3", "6.1", "11.3", "12.7"],
+    guide: [
+      { q: "What is What She Won’t Tell You?", a: "A dating book for men published by Still Gravity in 2026: a 115-page PDF with 12 parts and 83 one-page chapters, each built around one problem, sold once for $9.99. All eight chapters of Part 1 are free to read on this site." },
+      { q: "Where should I start?", a: "With the chapter list if you want to see the whole book, or the fit quiz if you want a straight answer on whether it suits you. Both take a couple of minutes and neither asks for an email." },
+      { q: "Do I need the book to use these pages?", a: "No. The 30-day reset, the texting rules, the first-date checklist and the glossary all work on their own. Each item names the chapter that explains it, so you can go deeper only where you need to." },
+      { q: "Is the book based on research?", a: "37 of the 83 chapters carry a box called The science, which summarizes the study behind the advice in plain language. The book says so when a well-known finding is debated, and it never recommends manipulation." },
+    ],
+  },
 ];
 
 export function categoryBySlug(slug: string): Category | null {
