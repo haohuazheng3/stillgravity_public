@@ -46,6 +46,7 @@ export function ToolCatalog({ tool }: { tool: GeneratorTool }) {
           <ol className="mt-3 grid gap-2">
             {g.items.map((it) => (
               <li key={it.text} className="rounded-2xl bg-slab-2 px-4 py-3">
+                {it.setup ? <p className="mb-1 text-[0.92rem] leading-relaxed text-ink-3">{it.setup}</p> : null}
                 <div className="flex items-start gap-3">
                   <p className="flex-1 text-[0.99rem] leading-relaxed text-ink">{it.text}</p>
                   {tool.copyable ? <CopyButton text={it.text} toolId={tool.id} /> : null}

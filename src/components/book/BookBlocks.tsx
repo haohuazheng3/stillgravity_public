@@ -86,9 +86,10 @@ export function Compare({ left, right, rows }: { left: string; right: string; ro
 }
 
 export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
+  // Two columns fit a phone when the cells wrap; wider tables keep a minimum width and scroll sideways.
   return (
     <div className="my-6 overflow-x-auto rounded-[20px] shadow-[inset_0_0_0_1px_var(--line)]">
-      <table className="w-full min-w-[30rem] font-sans text-[0.93rem]">
+      <table className={"w-full font-sans text-[0.93rem]" + (head.length > 2 ? " min-w-[30rem]" : "")}>
         <thead className="bg-slab-2">
           <tr>
             {head.map((h) => (

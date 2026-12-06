@@ -465,6 +465,8 @@ function GeneratorView({ tool, chapters, price }: { tool: GeneratorTool } & Shar
   const [picked, setPicked] = useState<Record<string, string>>(Object.fromEntries(tool.filters.map((f) => [f.id, f.options[0].value])));
   const [seed, setSeed] = useState(1);
   const [open, setOpen] = useState<number | null>(null);
+  // Practice items (those with a setup) keep their line hidden until the reader asks for it.
+  const [revealed, setRevealed] = useState<string[]>([]);
   const start = useStartOnce(tool.id);
   const pool = tool.items.filter((it) => matches(it, tool, picked));
   const list = seededShuffle(pool, seed).slice(0, tool.show);
@@ -496,20 +498,39 @@ function GeneratorView({ tool, chapters, price }: { tool: GeneratorTool } & Shar
         </fieldset>
       ))}
       <ol className="grid gap-2" aria-live="polite">
-        {list.map((it, i) => (
-          <li key={it.text} className="rounded-2xl bg-slab-2 px-4 py-3">
-            <div className="flex items-start gap-3">
-              <p className="flex-1 text-[0.99rem] leading-relaxed text-ink">{it.text}</p>
-              {tool.copyable ? <CopyButton text={it.text} toolId={tool.id} /> : null}
-            </div>
-            {it.why ? (
-              <button type="button" className="mt-1 text-[0.82rem] font-semibold text-accent-text hover:underline" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
-                {open === i ? "Hide why" : "Why it works"}
-              </button>
-            ) : null}
-            {open === i && it.why ? <p className="mt-1 text-[0.9rem] leading-relaxed text-ink-3">{it.why}</p> : null}
-          </li>
-        ))}
+        {list.map((it, i) => {
+          const hidden = Boolean(it.setup) && !revealed.includes(it.text);
+          return (
+            <li key={it.text} className="rounded-2xl bg-slab-2 px-4 py-3">
+              {it.setup ? <p className="text-[0.92rem] leading-relaxed text-ink-3">{it.setup}</p> : null}
+              {hidden ? (
+                <button
+                  type="button"
+                  className="mt-1.5 text-[0.9rem] font-semibold text-accent-text hover:underline"
+                  onClick={() => {
+                    start();
+                    setRevealed([...revealed, it.text]);
+                  }}
+                >
+                  Show our line
+                </button>
+              ) : (
+                <>
+                  <div className={it.setup ? "mt-1.5 flex items-start gap-3" : "flex items-start gap-3"}>
+                    <p className="flex-1 text-[0.99rem] leading-relaxed text-ink">{it.text}</p>
+                    {tool.copyable ? <CopyButton text={it.text} toolId={tool.id} /> : null}
+                  </div>
+                  {it.why ? (
+                    <button type="button" className="mt-1 text-[0.82rem] font-semibold text-accent-text hover:underline" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
+                      {open === i ? "Hide why" : "Why it works"}
+                    </button>
+                  ) : null}
+                  {open === i && it.why ? <p className="mt-1 text-[0.9rem] leading-relaxed text-ink-3">{it.why}</p> : null}
+                </>
+              )}
+            </li>
+          );
+        })}
       </ol>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button

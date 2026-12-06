@@ -138,6 +138,12 @@ export interface GeneratorItem {
   why?: string;
   /** Catalog group id (see GeneratorTool.catalog). */
   group?: string;
+  /**
+   * Practice mode: the situation or her line that `text` answers. The tool shows the setup
+   * first and reveals `text` on a click, so the reader can try a line of his own; the
+   * catalog below shows both.
+   */
+  setup?: string;
 }
 
 /**
