@@ -17,11 +17,133 @@ import { TrendLog } from "@/components/tools/TrendLog";
 import { RedditThreads } from "@/components/blog/RedditThreads";
 import { autolinkTerms, postUrl, relatedPosts, type Post } from "@/lib/blog";
 import { renderMdx } from "@/lib/mdx";
-import { articleLd, faqLd, webAppLd } from "@/lib/seo";
+import { absoluteUrl, articleLd, faqLd, webAppLd } from "@/lib/seo";
 import { BOOK } from "@/lib/site";
 
 function formatDate(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+
+function joinList(items: string[]) {
+  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/**
+ * What the page rests on. A page states it in its frontmatter (`method`); older pages get a line
+ * built from what they really use: the book chapters they point to and the sources they link.
+ */
+function methodLine(post: Post): string {
+  if (post.method) return post.method;
+  const ids = post.chapters.slice(0, 3);
+  const book = `${BOOK.displayTitle} (Still Gravity, 2026)`;
+  const basis = ids.length ? `${ids.length === 1 ? "chapter" : "chapters"} ${joinList(ids)} of ${book}` : book;
+  const sources = post.sourceCount ? ` and the ${post.sourceCount} external ${post.sourceCount === 1 ? "source" : "sources"} linked in the text` : "";
+  return `Still Gravity editorial guide, drawing on ${basis}${sources}.`;
+}
+
+/** Freshness and evidence in plain sight: readers and answer engines both judge a page by them. */
+function MetaLine({ post, minutes = true, className = "" }: { post: Post; minutes?: boolean; className?: string }) {
+  return (
+    <div className={`text-[0.86rem] text-ink-4 ${className}`}>
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        <span>
+          By <Link href="/about" className="text-ink-3 hover:text-ink">Still Gravity</Link>
+        </span>
+        <span>
+          Published <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+        </span>
+        <span>
+          Last updated: <time dateTime={post.updatedAt}>{formatDate(post.updatedAt)}</time>
+        </span>
+        {minutes ? <span>{post.readingMinutes} min read</span> : null}
+      </p>
+      <p className="mt-1.5 max-w-3xl leading-relaxed text-ink-3">Method/Source: {methodLine(post)}</p>
+    </div>
+  );
+}
+
+function KeyTakeaways({ points }: { points: string[] }) {
+  return (
+    <>
+      <h2 className="eyebrow">Key takeaways</h2>
+      <ul className="mt-3 space-y-2">
+        {points.map((pt) => (
+          <li key={pt} className="flex gap-3 text-[0.98rem] leading-relaxed text-ink-2">
+            <span aria-hidden className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
+            <span>{pt}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * The answer capsule: the whole answer in one paragraph that makes sense on its own, as plain
+ * server-rendered text right under the H1. Decision pages carry their takeaways and the next step in
+ * the same card; tool pages put the tool straight after it.
+ */
+function AnswerCard({ answer, takeaways, cta, jumpTo, className = "" }: { answer: string; takeaways: string[]; cta: boolean; jumpTo?: string; className?: string }) {
+  return (
+    <section aria-label="The short answer" className={`slab p-5 sm:p-7 ${className}`}>
+      <p className="eyebrow eyebrow-accent">The short answer</p>
+      <p className="mt-3 text-[1.04rem] font-medium leading-[1.55] text-ink sm:text-[1.14rem] sm:leading-relaxed">{answer}</p>
+      {jumpTo ? (
+        // Phones only: the tool sits right under this card but below the first screen.
+        <a href={`#${jumpTo}`} className="btn btn-primary btn-block mt-4 sm:hidden">
+          Start the free tool <span aria-hidden>↓</span>
+        </a>
+      ) : null}
+      {takeaways.length ? (
+        <div className="mt-5">
+          <KeyTakeaways points={takeaways} />
+        </div>
+      ) : null}
+      {cta ? (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <BuyButton size="md" />
+          <Link href="/book/sample" className="btn btn-ghost">
+            Read Part 1 free
+          </Link>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * First-hand data inside an article: named, dated and with its method stated, so a number quoted
+ * from it keeps its source.
+ */
+function Finding({ name, method, sample, date, children }: { name: string; method: string; sample?: string; date: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={name} className="slab-inset my-8 px-5 py-5 sm:px-6">
+      <p className="eyebrow eyebrow-accent">Still Gravity data</p>
+      <h3 style={{ marginTop: "0.5rem" }}>{name}</h3>
+      <div className="mt-3 space-y-3">{children}</div>
+      <p className="mt-4 font-sans text-[0.82rem] leading-relaxed text-ink-4">
+        Method: {method} {sample ? `Sample: ${sample}. ` : ""}Collected: {date}.
+      </p>
+    </section>
+  );
+}
+
+/** A ready-made reference for anyone quoting the page. The format only: no demands attached. */
+function CiteThisPage({ post, url }: { post: Post; url: string }) {
+  const abs = absoluteUrl(url);
+  return (
+    <section aria-labelledby="cite-this-page" className="slab-inset mt-10 p-5 sm:p-6">
+      <h2 id="cite-this-page" className="eyebrow">
+        Cite this page
+      </h2>
+      <p className="mt-3 break-words text-[0.95rem] leading-relaxed text-ink-2">
+        Still Gravity. ({post.updatedAt.slice(0, 4)}). <cite>{post.title}</cite>. {abs}
+      </p>
+      <p className="mt-2 break-words text-[0.9rem] leading-relaxed text-ink-3">
+        Plain text: {post.title}, Still Gravity, last updated {formatDate(post.updatedAt)}, {abs}
+      </p>
+    </section>
+  );
 }
 
 function BookCTA({ chapter }: { chapter?: string }) {
@@ -93,32 +215,7 @@ function Photo({ id, alt, credit, href, w = 1260, h = 840 }: { id: string; alt: 
   );
 }
 
-function VerdictCard({ answer, points }: { answer: string; points: string[] }) {
-  return (
-    <section aria-label="The short answer" className="slab mt-8 p-5 sm:p-7">
-      <p className="eyebrow eyebrow-accent">The short answer</p>
-      <p className="mt-3 text-[1.12rem] font-semibold leading-snug text-ink sm:text-[1.2rem]">{answer}</p>
-      {points.length ? (
-        <ul className="mt-4 space-y-2">
-          {points.map((pt) => (
-            <li key={pt} className="flex gap-3 text-[0.98rem] leading-relaxed text-ink-2">
-              <span aria-hidden className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
-              <span>{pt}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="mt-5 flex flex-wrap gap-2">
-        <BuyButton size="md" />
-        <Link href="/book/sample" className="btn btn-ghost">
-          Read Part 1 free
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-const COMPONENTS = { SayThis, Truth, FieldDrill, Mistake, Science, Chat, Compare, Table, Points, BookCTA, Callout, Photo, TrendLog, RedditThreads } as unknown as Record<
+const COMPONENTS = { SayThis, Truth, FieldDrill, Mistake, Science, Chat, Compare, Table, Points, BookCTA, Callout, Photo, TrendLog, RedditThreads, Finding } as unknown as Record<
   string,
   ComponentType<Record<string, unknown>>
 >;
@@ -130,6 +227,8 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
   const related = relatedPosts(post, 3);
   const chapter = post.chapters[0];
   const tool = toolById(post.tool);
+  // AEO format: the H1 is the reader's question and the answer capsule is the first block under it.
+  const aeo = post.question && post.answer ? { question: post.question, answer: post.answer } : null;
   const catalog = tool?.kind === "generator" && tool.catalog ? tool : null;
   const decoder = tool?.kind === "decoder" ? tool : null;
   const ladder = tool?.kind === "ladder" ? tool : null;
@@ -152,7 +251,11 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
     <>
       {!preview ? (
         <JsonLd
-          data={[articleLd(post, url), ...(tool ? [webAppLd(tool.name, post.description, url)] : []), ...(post.faq.length ? [faqLd(post.faq)] : [])]}
+          data={[
+            articleLd(post, url),
+            ...(tool ? [webAppLd(tool.name, post.description, url)] : []),
+            ...(aeo || post.faq.length ? [faqLd([...(aeo ? [{ q: aeo.question, a: aeo.answer }] : []), ...post.faq])] : []),
+          ]}
         />
       ) : null}
       <Container className="pt-10 sm:pt-14">
@@ -173,49 +276,46 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
               <Link href={`/blog/${cat.slug}`} className="eyebrow eyebrow-accent hover:underline">
                 {cat.name}
               </Link>
-              <h1 className={`display text-ink ${tool ? "mt-3 text-[1.75rem] leading-[1.12] sm:text-[2.6rem]" : "mt-4 text-[2.3rem] sm:text-[3.2rem]"}`}>{post.title}</h1>
-              {post.description && !tool ? <p className="dek mt-4 text-[1.2rem] leading-snug">{post.description}</p> : null}
-              <p className={`flex flex-wrap gap-x-4 gap-y-1 text-[0.86rem] text-ink-4 ${tool ? "hidden" : "mt-5"}`}>
-                <span>
-                  By <Link href="/about" className="text-ink-3 hover:text-ink">Still Gravity</Link>
-                </span>
-                <span>
-                  Published <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-                </span>
-                {post.updatedAt !== post.publishedAt ? (
-                  <span>
-                    Updated <time dateTime={post.updatedAt}>{formatDate(post.updatedAt)}</time>
-                  </span>
-                ) : null}
-                <span>{post.readingMinutes} min read</span>
-              </p>
+              <h1 className={`display text-ink ${tool || aeo ? "mt-3 text-[1.75rem] leading-[1.12] sm:text-[2.6rem]" : "mt-4 text-[2.3rem] sm:text-[3.2rem]"}`}>
+                {aeo ? aeo.question : post.title}
+              </h1>
+              {post.description && !tool && !aeo ? <p className="dek mt-4 text-[1.2rem] leading-snug">{post.description}</p> : null}
+              {!tool && !aeo ? <MetaLine post={post} className="mt-5" /> : null}
             </header>
 
-            {tool ? (
+            {aeo ? (
               <>
-                <div className="mt-5">
-                  <ToolRunner tool={tool} chapters={chapterMap} price={BOOK.priceLabel} />
-                </div>
-                {post.description ? <p className="dek mt-8 max-w-3xl text-[1.12rem] leading-snug">{post.description}</p> : null}
-                <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.86rem] text-ink-4">
-                  <span>
-                    By <Link href="/about" className="text-ink-3 hover:text-ink">Still Gravity</Link>
-                  </span>
-                  <span>
-                    Published <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-                  </span>
-                  {post.updatedAt !== post.publishedAt ? (
-                    <span>
-                      Updated <time dateTime={post.updatedAt}>{formatDate(post.updatedAt)}</time>
-                    </span>
-                  ) : null}
-                </p>
+                <AnswerCard answer={aeo.answer} takeaways={tool ? [] : post.takeaways} cta={!tool} jumpTo={tool ? "tool" : undefined} className="mt-5" />
+                <MetaLine post={post} minutes={!tool} className="mt-4" />
+                {tool ? (
+                  <>
+                    <div id="tool" className="mt-6 scroll-mt-28">
+                      <ToolRunner tool={tool} chapters={chapterMap} price={BOOK.priceLabel} />
+                    </div>
+                    {post.takeaways.length ? (
+                      <section aria-label="Key takeaways" className="slab-inset mt-6 p-5 sm:p-6">
+                        <KeyTakeaways points={post.takeaways} />
+                      </section>
+                    ) : null}
+                  </>
+                ) : null}
               </>
-            ) : null}
+            ) : (
+              <>
+                {tool ? (
+                  <>
+                    <div className="mt-5">
+                      <ToolRunner tool={tool} chapters={chapterMap} price={BOOK.priceLabel} />
+                    </div>
+                    {post.description ? <p className="dek mt-8 max-w-3xl text-[1.12rem] leading-snug">{post.description}</p> : null}
+                    <MetaLine post={post} minutes={false} className="mt-3" />
+                  </>
+                ) : null}
+                {post.verdict ? <AnswerCard answer={post.verdict.answer} takeaways={post.verdict.points} cta className="mt-8" /> : null}
+              </>
+            )}
 
-            {post.verdict ? <VerdictCard answer={post.verdict.answer} points={post.verdict.points} /> : null}
-
-            {post.image && !tool && !post.verdict ? (
+            {post.image && !tool && !post.verdict && !aeo ? (
               <figure className="slab mt-8 overflow-hidden p-2">
                 <Image
                   src={post.image.src}
@@ -305,6 +405,8 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
                 </div>
               </section>
             ) : null}
+
+            <CiteThisPage post={post} url={url} />
           </article>
 
           <aside className="hidden lg:block">

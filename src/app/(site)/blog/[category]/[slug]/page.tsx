@@ -19,8 +19,10 @@ export async function generateMetadata(props: PageProps<"/blog/[category]/[slug]
   const meta = pageMetadata({
     title: post.title,
     // Google shows the site name above every result already; the brand suffix only pushed
-    // titles past the ~60-character cut-off and hid the part people scan.
-    absoluteTitle: true,
+    // titles past the ~60-character cut-off and hid the part people scan. Pages in the AEO
+    // format do end with the brand: an assistant picks sources by the titles in its search
+    // results, and a title that names the publisher is how the name gets carried into an answer.
+    absoluteTitle: !post.question,
     description: post.description,
     path: postUrl(post),
     type: "article",

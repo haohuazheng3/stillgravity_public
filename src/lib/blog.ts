@@ -51,6 +51,22 @@ export interface Post {
   /** Intent level from the keyword plan: A = tool/action, B = decision. */
   level: "A" | "B" | null;
   verdict: PostVerdict | null;
+  /**
+   * AEO page format: the question a reader would put to an AI assistant, word for word.
+   * It becomes the H1, while `title` (written against the search queries assistants fan out to)
+   * stays the <title>. Pages without it keep the older layout.
+   */
+  question: string | null;
+  /** Answer capsule: the 40–80-word answer that stands alone, first block under the H1. */
+  answer: string | null;
+  /** Key takeaways: 3–5 one-sentence points, each quotable alone. */
+  takeaways: string[];
+  /** One sentence on what the page rests on (test, sample, sources); shown as "Method/Source". */
+  method: string | null;
+  /** Search queries assistants fan out to for this question, main one first. Not rendered. */
+  fanout: string[];
+  /** Distinct external pages the body links to (photo credits excluded). */
+  sourceCount: number;
   body: string;
   format: "md" | "mdx";
   wordCount: number;
@@ -84,6 +100,18 @@ export function extractHeadings(body: string): { id: string; text: string }[] {
   return out;
 }
 
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : []);
+
+/** Distinct external pages linked from the body: markdown links only, so Pexels credits do not count. */
+function countSources(body: string): number {
+  const urls = new Set<string>();
+  for (const m of body.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)) {
+    if (!/stillgravity\.com|pexels\.com/.test(m[1])) urls.add(m[1].replace(/#.*$/, ""));
+  }
+  return urls.size;
+}
+
 function load(): Post[] {
   if (cache) return cache;
   const posts: Post[] = [];
@@ -98,6 +126,10 @@ function load(): Post[] {
         const { data, content } = matter(raw);
         const published = toIsoDate(data.publishedAt, "2099-01-01");
         const words = content.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+        const verdict =
+          data.verdict && typeof data.verdict === "object" && typeof data.verdict.answer === "string"
+            ? { answer: String(data.verdict.answer), points: strList(data.verdict.points) }
+            : null;
         posts.push({
           slug: m[1],
           category: cat.name,
@@ -113,10 +145,13 @@ function load(): Post[] {
           chapters: Array.isArray(data.chapters) ? data.chapters.map(String) : [],
           tool: typeof data.tool === "string" ? data.tool : null,
           level: data.level === "A" || data.level === "B" ? data.level : null,
-          verdict:
-            data.verdict && typeof data.verdict === "object" && typeof data.verdict.answer === "string"
-              ? { answer: String(data.verdict.answer), points: Array.isArray(data.verdict.points) ? data.verdict.points.map(String) : [] }
-              : null,
+          verdict,
+          question: str(data.question),
+          answer: str(data.answer) ?? verdict?.answer ?? null,
+          takeaways: strList(data.takeaways).length ? strList(data.takeaways) : (verdict?.points ?? []),
+          method: str(data.method),
+          fanout: strList(data.fanout),
+          sourceCount: countSources(content),
           body: content,
           format: m[2] === "md" ? "md" : "mdx",
           wordCount: words,
