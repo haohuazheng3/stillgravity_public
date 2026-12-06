@@ -54,7 +54,15 @@ export const metadata: Metadata = {
   publisher: SITE.name,
   formatDetection: { telephone: false, email: false, address: false },
   robots: indexable
-    ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } }
+    ? {
+        // No snippet or preview limits for any crawler: AI answer engines quote from the snippet they are allowed.
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+        googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+      }
     : { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   openGraph: {
     type: "website",
