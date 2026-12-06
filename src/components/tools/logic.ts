@@ -1,4 +1,13 @@
-import type { ChecklistItem, ChecklistTool, DecoderPhrase, DecoderTool, LadderStep, LadderTool, LookupEntry, LookupTool, ReadingKey, SendCheckTool, SendRule, ToolResult, Tone } from "@/content/tools/types";
+import type { ChecklistItem, ChecklistTool, DecoderPhrase, DecoderTool, LadderStep, LadderTool, LookupEntry, LookupTool, QuizTool, ReadingKey, SendCheckTool, SendRule, ToolResult, Tone } from "@/content/tools/types";
+
+/* ---------- quiz ---------- */
+
+/** The summed points of the chosen answers and the highest total the quiz allows. */
+export function quizTotal(tool: Pick<QuizTool, "questions">, answers: number[]): { score: number; max: number } {
+  const score = answers.reduce((s, a, qi) => s + (tool.questions[qi]?.options[a]?.points ?? 0), 0);
+  const max = tool.questions.reduce((s, q) => s + Math.max(...q.options.map((o) => o.points)), 0);
+  return { score, max };
+}
 
 /* ---------- decoder ---------- */
 

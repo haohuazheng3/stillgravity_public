@@ -23,7 +23,7 @@ import type {
 } from "@/content/tools/types";
 import { FORMULAS } from "./formulas";
 import { analyzeChat, formatMins, manualChat, parseWhatsApp, readZipText, type ChatMsg, type ChatStats } from "./chat";
-import { buildPlan, checkSend, checklistProgress, checklistVisible, decodePhrase, lookupResult } from "./logic";
+import { buildPlan, checkSend, checklistProgress, checklistVisible, decodePhrase, lookupResult, quizTotal } from "./logic";
 import { parseJson, useLocal, writeLocal } from "./local";
 
 /** `holds` = what the rest of that chapter's page has (src/content/book-blocks.ts), so the card only promises what is there. */
@@ -253,6 +253,7 @@ function QuizView({ tool, ...shared }: { tool: QuizTool } & Shared) {
   const result = useMemo(() => (done ? scoreQuiz(tool, answers) : null), [done, tool, answers]);
 
   if (result) {
+    const total = quizTotal(tool, answers);
     return (
       <ResultCard
         toolId={tool.id}
@@ -264,7 +265,18 @@ function QuizView({ tool, ...shared }: { tool: QuizTool } & Shared) {
           setAt(0);
         }}
         {...shared}
-      />
+      >
+        {tool.scoreLabel && !tool.axes ? (
+          <dl className="mt-4 grid gap-2 sm:grid-cols-2">
+            <div className="rounded-2xl bg-slab-2 px-4 py-3">
+              <dt className="text-[0.8rem] text-ink-4">{tool.scoreLabel}</dt>
+              <dd className="condensed mt-0.5 text-[1.5rem] font-semibold text-ink">
+                {total.score} of {total.max}
+              </dd>
+            </div>
+          </dl>
+        ) : null}
+      </ResultCard>
     );
   }
   const q = tool.questions[at];

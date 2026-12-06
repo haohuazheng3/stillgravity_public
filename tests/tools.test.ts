@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeChat, manualChat, parseWhatsApp, readZipText } from "@/components/tools/chat";
-import { buildPlan, checkSend, checklistProgress, checklistVisible, decodePhrase, lookupResult, trendVerdict, type TrendDay } from "@/components/tools/logic";
-import { FORMULAS } from "@/components/tools/formulas";
+import { buildPlan, checkSend, checklistProgress, checklistVisible, decodePhrase, lookupResult, quizTotal, trendVerdict, type TrendDay } from "@/components/tools/logic";
+import { FORMULAS, normalCdf, shareShorter } from "@/components/tools/formulas";
 import type { ChecklistTool, DecoderTool, LadderTool, LookupTool, SendCheckTool, ToolResult } from "@/content/tools/types";
 
 const IOS = [
@@ -316,5 +316,55 @@ describe("talking stage formula", () => {
     expect(f({ weeks: 14, dates: 4, plans: 2, talked: 2 }).result).toBe("defined");
     expect(f({ weeks: 4, dates: 2, plans: 0, talked: 0 }).result).toBe("stalled");
     expect(f({ weeks: 2, dates: 2, plans: 2, talked: 0 }).result).toBe("on-track");
+  });
+});
+
+describe("height odds formula", () => {
+  const f = FORMULAS.heightOdds;
+  it("puts the US averages at the middle of each curve", () => {
+    expect(normalCdf(0)).toBeCloseTo(0.5, 6);
+    expect(normalCdf(1.96)).toBeCloseTo(0.975, 3);
+    expect(normalCdf(-1.96)).toBeCloseTo(0.025, 3);
+    expect(shareShorter(175.3 / 2.54, "men")).toBe(50);
+    expect(shareShorter(161.3 / 2.54, "women")).toBe(50);
+  });
+  it("bands a height and reports both shares", () => {
+    expect(f({ feet: 5, inches: 9 }).result).toBe("average-or-taller");
+    expect(f({ feet: 5, inches: 8 }).result).toBe("below-average");
+    expect(f({ feet: 5, inches: 6 }).result).toBe("below-average");
+    expect(f({ feet: 5, inches: 5 }).result).toBe("short");
+    expect(f({ feet: 5, inches: 3 }).result).toBe("short");
+    expect(f({ feet: 5, inches: 2 }).result).toBe("very-short");
+    const six = f({ feet: 5, inches: 6 });
+    expect(six.lines[0].value).toBe("5′6″ (167.6 cm)");
+    expect(six.lines[1].value).toBe("about " + shareShorter(66, "men") + "%");
+    expect(six.lines[2].value).toBe("about " + shareShorter(66, "women") + "%");
+    expect(six.lines[3].value).toBe("2.5 in taller");
+  });
+  it("is monotonic and stays inside 0–100", () => {
+    let prev = -1;
+    for (let h = 48; h <= 83; h++) {
+      const w = shareShorter(h, "women");
+      expect(w).toBeGreaterThanOrEqual(prev);
+      expect(w).toBeGreaterThanOrEqual(0);
+      expect(w).toBeLessThanOrEqual(100);
+      prev = w;
+    }
+    expect(f({ feet: 4, inches: 0 }).lines[2].value).toBe("under 1%");
+    expect(f({ feet: 6, inches: 6 }).lines[2].value).toBe("over 99%");
+  });
+});
+
+describe("quiz total", () => {
+  const quiz = {
+    questions: [
+      { q: "a", options: [{ label: "x", points: 2 }, { label: "y", points: 1 }, { label: "z", points: 0 }] },
+      { q: "b", options: [{ label: "x", points: 3 }, { label: "y", points: -1 }] },
+    ],
+  };
+  it("sums the chosen points and the highest possible total", () => {
+    expect(quizTotal(quiz, [0, 0])).toEqual({ score: 5, max: 5 });
+    expect(quizTotal(quiz, [1, 1])).toEqual({ score: 0, max: 5 });
+    expect(quizTotal(quiz, [2])).toEqual({ score: 0, max: 5 });
   });
 });

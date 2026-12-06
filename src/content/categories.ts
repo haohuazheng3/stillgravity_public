@@ -182,6 +182,22 @@ export const CATEGORIES: Category[] = [
     ],
   },
   {
+    slug: "your-situation",
+    name: "Your situation",
+    title: "Dating advice for your situation: after divorce, in your 30s, as an introvert or a single dad",
+    description:
+      "Dating advice for men by situation: starting again after a divorce or a long relationship, dating in your 30s, as an introvert, a single dad or a shorter man, and calming first-date nerves.",
+    intro:
+      "Most dating advice assumes a man with free evenings and nothing behind him. These guides start from where you are: divorced, a dad, in your 30s, introverted, shorter than average, out of practice or nervous before a first date.",
+    chapters: ["2.1", "3.6", "3.7", "6.1", "9.6", "10.6", "11.6"],
+    guide: [
+      { q: "Is there a right time to start dating again?", a: "No study sets a waiting period after a breakup or a divorce. In two studies, people already seeing someone new felt more confident and more resolved about their ex. The readiness checks here ask how you feel about her, not how many months have passed." },
+      { q: "Do height, age or children rule a man out?", a: "No. By the Still Gravity Height Table’s estimate a 5′6″ man is taller than about 82% of US women; on one large dating site men’s desirability peaked around age 50; and 41% of the single fathers Pew Research Center counted lived with a partner." },
+      { q: "What if the problem is nerves or shyness, not circumstances?", a: "Then the plan is practice in small steps. The first date nerves plan covers the hour before a date, and the introvert planner picks settings where a quiet man is at his best. Lasting, disabling anxiety is a matter for a doctor or therapist." },
+      { q: "Where should I start?", a: "With the page that names your situation. Each one opens with a short tool, a readiness check, a planner or a height table, and ends with one plan and the first step to take this week." },
+    ],
+  },
+  {
     slug: "the-book",
     name: "Inside the book",
     title: "What She Won’t Tell You: chapters, terms and the toolkit pages, opened up",

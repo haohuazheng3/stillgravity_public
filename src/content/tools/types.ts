@@ -76,6 +76,8 @@ export interface QuizTool {
   results: ToolResult[];
   /** How the score works, shown under the result. */
   method: string;
+  /** When set, the result card shows the total under this label, e.g. "Readiness score" → "9 of 16". Single-total quizzes only. */
+  scoreLabel?: string;
   next?: ToolNext;
 }
 
@@ -115,7 +117,7 @@ export interface CalcInput {
 }
 
 /** Calculators are fixed formulas implemented in the renderer; the data only names one. */
-export type Formula = "ageRule" | "datesToRelationship" | "breakupRecovery" | "engagementTiming" | "ringBudget" | "talkingStage";
+export type Formula = "ageRule" | "datesToRelationship" | "breakupRecovery" | "engagementTiming" | "ringBudget" | "talkingStage" | "heightOdds";
 
 export interface CalculatorTool {
   kind: "calculator";
