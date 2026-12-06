@@ -239,8 +239,8 @@ export interface DecoderTool {
   cut: { warm: number; no: number };
   method: string;
   next?: ToolNext;
-  /** Server-rendered list of every phrase, grouped. */
-  catalog: { title: string; intro?: string };
+  /** Server-rendered list of every phrase, grouped. `labels` rename the two lines under each phrase (default: a good sign / a no). */
+  catalog: { title: string; intro?: string; labels?: { warm: string; no: string } };
 }
 
 /* ---------- sendcheck: "should I send this text?" ---------- */

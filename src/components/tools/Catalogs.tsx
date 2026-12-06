@@ -36,12 +36,12 @@ export function DecoderCatalog({ tool }: { tool: DecoderTool }) {
                 <dd className="mt-1 text-[0.95rem] leading-relaxed text-ink-2">{p.usually}</dd>
                 {!p.fixed && p.readings.warm ? (
                   <dd className="mt-1.5 text-[0.9rem] leading-relaxed text-ink-3">
-                    <span className="font-semibold text-ok">When it’s a good sign:</span> {p.readings.warm.verdict}
+                    <span className="font-semibold text-ok">{tool.catalog.labels?.warm ?? "When it’s a good sign:"}</span> {p.readings.warm.verdict}
                   </dd>
                 ) : null}
                 {!p.fixed && p.readings.no ? (
                   <dd className="mt-1 text-[0.9rem] leading-relaxed text-ink-3">
-                    <span className="font-semibold text-ink-2">When it’s a no:</span> {p.readings.no.verdict}
+                    <span className="font-semibold text-ink-2">{tool.catalog.labels?.no ?? "When it’s a no:"}</span> {p.readings.no.verdict}
                   </dd>
                 ) : null}
                 {p.href ? (
