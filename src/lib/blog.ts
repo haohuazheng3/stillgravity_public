@@ -113,7 +113,8 @@ function countSources(body: string): number {
 }
 
 function load(): Post[] {
-  if (cache) return cache;
+  // In development the files are re-read on every request, so an edited article shows without a restart.
+  if (cache && process.env.NODE_ENV !== "development") return cache;
   const posts: Post[] = [];
   if (fs.existsSync(ROOT)) {
     for (const cat of fs.readdirSync(ROOT, { withFileTypes: true })) {

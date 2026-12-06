@@ -5,9 +5,9 @@ import { BookVisual, LookInside } from "@/components/BookVisual";
 import { BuyButton, Container, CtaSlab, DeliveryNote, FaqList, PartsAccordion, Section, SectionHead, ThreeRules, TrustLine } from "@/components/ui";
 import { JsonLd } from "@/components/JsonLd";
 import { CheckoutNotice } from "@/components/CheckoutNotice";
-import { BACK_COVER, COVER_PROMISES, TOOLKIT, TOOLS } from "@/content/book";
+import { BACK_COVER, COVER_PROMISES, PARTS, TOOLKIT, TOOLS } from "@/content/book";
 import { faqsFor } from "@/content/faq";
-import { BOOK } from "@/lib/site";
+import { BOOK, BOOK_PAGE_UPDATED, SITE } from "@/lib/site";
 import { bookLd, breadcrumbLd, faqLd, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -16,6 +16,20 @@ export const metadata: Metadata = pageMetadata({
   path: "/book",
   image: "/og/book",
 });
+
+const UPDATED_LABEL = new Date(`${BOOK_PAGE_UPDATED}T00:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+
+/** The book as plain facts, each line true on its own: what an assistant or a careful buyer needs before anything else. */
+const FACTS: [string, string][] = [
+  ["Title", `${BOOK.displayTitle}: ${BOOK.subtitle}`],
+  ["Author and publisher", `${SITE.name}`],
+  ["Edition", BOOK.edition],
+  ["Length", `${BOOK.pages} pages: ${BOOK.chapters} one-page chapters in ${BOOK.parts} parts`],
+  ["Format", `${BOOK.format} ebook, in English`],
+  ["Price", `${BOOK.priceLabel}, paid once`],
+  ["Refund", `Full refund within ${BOOK.refundDays} days`],
+  ["Free sample", `All of Part 1 (${PARTS[0].chapters.length} chapters)`],
+];
 
 const FOR = [
   "You replay conversations at 2 a.m., hunting for the one wrong word.",
@@ -39,6 +53,15 @@ export default function BookPage() {
         data={[
           ...bookLd(),
           faqLd(faqs),
+          {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "@id": `${SITE.url}/book`,
+            url: `${SITE.url}/book`,
+            name: `${BOOK.title}: the dating playbook nobody gave you`,
+            dateModified: BOOK_PAGE_UPDATED,
+            mainEntity: { "@id": `${SITE.url}/book#book` },
+          },
           breadcrumbLd([
             { name: "Home", path: "/" },
             { name: "The book", path: "/book" },
@@ -84,6 +107,34 @@ export default function BookPage() {
           </div>
         </div>
       </Container>
+
+      {/* ---------- The book in brief ---------- */}
+      <Section id="in-brief">
+        <div className="slab mx-auto max-w-3xl px-6 py-8 sm:px-10 sm:py-10">
+          <p className="eyebrow eyebrow-accent">The book in brief</p>
+          <h2 className="headline mt-3 text-[1.6rem] text-ink sm:text-[2rem]">What is {BOOK.displayTitle}?</h2>
+          <p className="mt-4 text-[1.06rem] leading-relaxed text-ink-2">
+            {BOOK.displayTitle} is a dating guide for men, written and published by {SITE.name} in 2026. It is a {BOOK.pages}-page PDF
+            of {BOOK.chapters} one-page chapters in {BOOK.parts} parts: approaching, texting, reading her signals, dates, the talking
+            stage, rejection and relationships, plus the habits and confidence underneath them. Each chapter covers one situation,
+            with the words to use and the reason they work. It costs {BOOK.priceLabel} once, and Part 1 is free to read.
+          </p>
+          <dl className="mt-6 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            {FACTS.map(([k, v]) => (
+              <div key={k} className="border-t border-line pt-3">
+                <dt className="text-[0.78rem] font-semibold uppercase tracking-[0.12em] text-ink-4">{k}</dt>
+                <dd className="mt-1 text-[0.98rem] leading-snug text-ink-2">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-6 text-[0.86rem] text-ink-4">
+            Page last updated <time dateTime={BOOK_PAGE_UPDATED}>{UPDATED_LABEL}</time>.{" "}
+            <Link href="/book/sample" className="text-ink-3 underline underline-offset-4 hover:text-ink">
+              Read Part 1 free
+            </Link>
+          </p>
+        </div>
+      </Section>
 
       {/* ---------- Opening page ---------- */}
       <Section>
@@ -212,6 +263,19 @@ export default function BookPage() {
           </Link>{" "}
           before you decide.
         </p>
+      </Section>
+
+      {/* ---------- Cite this book ---------- */}
+      <Section>
+        <div className="slab-inset mx-auto max-w-3xl p-5 sm:p-6">
+          <h2 className="eyebrow">Cite this book</h2>
+          <p className="mt-3 break-words text-[0.95rem] leading-relaxed text-ink-2">
+            {SITE.name}. (2026). <cite>{BOOK.displayTitle}: {BOOK.subtitle}</cite> ({BOOK.edition.split(",")[0].toLowerCase()}). {SITE.url}/book
+          </p>
+          <p className="mt-2 break-words text-[0.9rem] leading-relaxed text-ink-3">
+            Plain text: {BOOK.title}, {SITE.name}, {BOOK.pages} pages, {BOOK.chapters} chapters, {BOOK.priceLabel}, {SITE.url}/book
+          </p>
+        </div>
       </Section>
 
       <Section>

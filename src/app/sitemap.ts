@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 import { CATEGORIES } from "@/content/categories";
 import { PAGE_SIZE, postUrl, publishedPosts } from "@/lib/blog";
-import { CONTENT_UPDATED, SITE } from "@/lib/site";
+import { BOOK_PAGE_UPDATED, CONTENT_UPDATED, SITE } from "@/lib/site";
 
-const STATIC: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
+const STATIC: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; lastModified?: string }[] = [
   { path: "/", priority: 1, changeFrequency: "weekly" },
-  { path: "/book", priority: 0.9, changeFrequency: "monthly" },
+  { path: "/book", priority: 0.9, changeFrequency: "monthly", lastModified: BOOK_PAGE_UPDATED },
   { path: "/book/sample", priority: 0.8, changeFrequency: "monthly" },
   { path: "/situations", priority: 0.8, changeFrequency: "monthly" },
   { path: "/pricing", priority: 0.5, changeFrequency: "monthly" },
@@ -24,7 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const posts = publishedPosts();
   const out: MetadataRoute.Sitemap = STATIC.map((s) => ({
     url: `${SITE.url}${s.path === "/" ? "" : s.path}`,
-    lastModified: CONTENT_UPDATED,
+    lastModified: s.lastModified ?? CONTENT_UPDATED,
     changeFrequency: s.changeFrequency,
     priority: s.priority,
   }));

@@ -47,3 +47,5 @@ export const PRODUCT_ID = BOOK.sku;
 export const PRIVATE_PATHS = ["/checkout", "/download", "/admin", "/sign-in", "/api/", "/unsubscribed"] as const;
 
 export const CONTENT_UPDATED = "2026-10-03";
+/** The day the book page last changed (shown on the page, in its JSON-LD and in the sitemap). */
+export const BOOK_PAGE_UPDATED = "2026-12-06";
