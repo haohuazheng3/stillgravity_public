@@ -208,7 +208,8 @@ export interface CheckerTool {
 /* ---------- decoder: "what does it mean when she says…" ---------- */
 
 /** One reading of a phrase: the same fields as a result, without id/tone (the engine adds them). */
-export type Reading = Omit<ToolResult, "id" | "tone" | "next">;
+/** One reading of a phrase. Its own `next` wins over the phrase guide (`href`) and the tool's next step. */
+export type Reading = Omit<ToolResult, "id" | "tone">;
 
 export type ReadingKey = "warm" | "unsure" | "no";
 

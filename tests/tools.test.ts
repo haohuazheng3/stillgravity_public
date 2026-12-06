@@ -184,6 +184,12 @@ describe("decoder", () => {
     expect(decodePhrase(DECODER, DECODER.phrases[0], [1, 1]).id).toBe("busy-unsure");
     expect(decodePhrase(DECODER, DECODER.phrases[0], [2, 2]).id).toBe("busy-no");
   });
+  it("lets a reading carry its own next step, ahead of the phrase guide", () => {
+    const phrase = { ...DECODER.phrases[0], href: "/guide", readings: { ...DECODER.phrases[0].readings, no: { title: "n", verdict: "", move: "", chapter: "5.2", next: { href: "/own", label: "own" } } } };
+    expect(decodePhrase(DECODER, phrase, [2, 2]).next?.href).toBe("/own");
+    expect(decodePhrase(DECODER, phrase, [0, 1]).next?.href).toBe("/guide");
+    expect(decodePhrase(DECODER, DECODER.phrases[0], [0, 1]).next).toBeUndefined();
+  });
   it("keeps fixed phrases fixed", () => {
     const r = decodePhrase(DECODER, DECODER.phrases[1], []);
     expect(r.id).toBe("bf-no");

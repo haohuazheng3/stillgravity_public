@@ -26,7 +26,7 @@ export function readingKey(tool: DecoderTool, phrase: DecoderPhrase, answers: nu
 export function decodePhrase(tool: DecoderTool, phrase: DecoderPhrase, answers: number[]): ToolResult {
   const key = readingKey(tool, phrase, answers);
   const r = phrase.readings[key]!;
-  return { ...r, id: `${phrase.id}-${key}`, tone: phrase.fixed === "no" ? "stop" : READING_TONE[key], next: phrase.href ? { href: phrase.href, label: "the full guide to this one" } : undefined };
+  return { ...r, id: `${phrase.id}-${key}`, tone: phrase.fixed === "no" ? "stop" : READING_TONE[key], next: r.next ?? (phrase.href ? { href: phrase.href, label: "the full guide to this one" } : undefined) };
 }
 
 /* ---------- sendcheck ---------- */
