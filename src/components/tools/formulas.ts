@@ -124,7 +124,8 @@ export const FORMULAS: Record<Formula, (v: Record<string, number>) => FormulaOut
     if (v.talked >= 2) return { result: "defined", lines };
     if (met === 0) return { result: weeks >= 2 ? "meet-now" : "ask-out", lines };
     if (weeks >= 12) return { result: "overdue", lines };
-    if (met >= 4 && weeks >= 6 && v.talked < 1) return { result: "time-to-talk", lines };
+    // Hinting at it isn't the conversation: only "we're exclusive" (talked 2) ends the talking stage.
+    if (met >= 4 && weeks >= 6) return { result: "time-to-talk", lines };
     if (v.plans === 0 && weeks >= 3) return { result: "stalled", lines };
     return { result: "on-track", lines };
   },
