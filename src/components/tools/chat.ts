@@ -203,8 +203,10 @@ function readBalance(s: ChatStats, span: number): ChatStats["result"] {
 export function manualChat(a: { started: number; reply: number; questions: number; double: number; trend: number }): ChatStats["result"] {
   if (a.trend >= 2) return "cooling";
   const carry = (a.started >= 8 ? 2 : a.started >= 6 ? 1 : 0) + (a.questions >= 2 ? 1 : 0) + (a.double >= 2 ? 1 : 0) + (a.reply >= 3 ? 1 : 0);
-  if (a.started <= 3 && a.questions === 0) return "she-carries";
-  if (carry >= 3) return "you-carry";
+  // She carries it only if her replies come within the day and you aren't chasing them.
+  if (a.started <= 3 && a.questions === 0 && a.reply < 3 && a.double < 2) return "she-carries";
+  // "Carrying" means starting most conversations (6+ of 10), as in the file version's 70% rule.
+  if (carry >= 3 && a.started >= 6) return "you-carry";
   if (carry >= 1) return "leaning";
   return "balanced";
 }

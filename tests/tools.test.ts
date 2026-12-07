@@ -117,6 +117,11 @@ describe("chat balance", () => {
     expect(manualChat({ started: 9, reply: 3, questions: 3, double: 2, trend: 0 })).toBe("you-carry");
     expect(manualChat({ started: 4, reply: 0, questions: 1, double: 0, trend: 0 })).toBe("balanced");
     expect(manualChat({ started: 4, reply: 0, questions: 1, double: 0, trend: 2 })).toBe("cooling");
+    // Asking more and chasing replies without starting most conversations is leaning, not carrying.
+    expect(manualChat({ started: 4, reply: 3, questions: 2, double: 2, trend: 0 })).toBe("leaning");
+    expect(manualChat({ started: 2, reply: 0, questions: 0, double: 0, trend: 0 })).toBe("she-carries");
+    // She starts most, but day-long replies and your follow-ups rule out "she's carrying it".
+    expect(manualChat({ started: 2, reply: 3, questions: 0, double: 2, trend: 0 })).toBe("leaning");
   });
 });
 
@@ -138,6 +143,7 @@ const SEND: SendCheckTool = {
     { id: "long", kind: "edit", label: "long", fix: "", test: { longerThanHers: 3, minChars: 40 } },
     { id: "noplan", kind: "edit", label: "no day", fix: "", test: { context: [{ id: "purpose", min: 2, max: 2 }], absent: "monday|tuesday|friday|saturday|tonight|tomorrow" } },
     { id: "q", kind: "good", label: "question", fix: "", test: { pattern: "\\?" } },
+    { id: "guilt", kind: "edit", label: "guilt", fix: "", test: { pattern: "why haven'?t you" } },
   ],
   results: ["wait", "send", "edit", "rewrite"].map(R),
   method: "",
@@ -156,6 +162,10 @@ describe("send check", () => {
     const r = checkSend(SEND, "we should hang out sometime, what do you think?? I had such a good time talking", "lol", { streak: 0, purpose: 2 });
     expect(r.edits.map((e) => e.id).sort()).toEqual(["long", "noplan", "qq"]);
     expect(r.result.id).toBe("rewrite");
+  });
+  it("reads curly apostrophes, as phones type them, like straight ones", () => {
+    expect(checkSend(SEND, "Why haven’t you replied", "", { streak: 0, purpose: 4 }).edits.map((e) => e.id)).toEqual(["guilt"]);
+    expect(checkSend(SEND, "Why haven't you replied", "", { streak: 0, purpose: 4 }).edits.map((e) => e.id)).toEqual(["guilt"]);
   });
 });
 

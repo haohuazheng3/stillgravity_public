@@ -35,7 +35,8 @@ export type SendContext = Record<string, number>;
 
 export function ruleFires(rule: SendRule, draft: string, her: string, ctx: SendContext): boolean {
   const t = rule.test;
-  const text = draft.trim();
+  // Phones type curly apostrophes (haven’t); the rule patterns are written with straight ones.
+  const text = draft.trim().replace(/[\u2018\u2019\u02BC]/g, "'");
   if (t.pattern !== undefined) {
     const n = text.match(new RegExp(t.pattern, "gi"))?.length ?? 0;
     if (n < (t.minMatches ?? 1)) return false;
