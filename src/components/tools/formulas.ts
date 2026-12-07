@@ -102,6 +102,7 @@ export const FORMULAS: Record<Formula, (v: Record<string, number>) => FormulaOut
     ];
     if (!(v.talked >= 1)) return { result: "talk-first", lines };
     if (months < 12) return { result: "early", lines };
+    if (done < 2) return { result: "not-yet", lines };
     if (done < 4) return { result: "almost", lines };
     return { result: "ready", lines };
   },
