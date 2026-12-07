@@ -59,6 +59,7 @@ export function organizationLd() {
     description: SITE.description,
     foundingDate: String(SITE.foundingYear),
     contactPoint: [{ "@type": "ContactPoint", contactType: "customer support", email: SITE.email, availableLanguage: ["English"] }],
+    ...(SITE.sameAs.length ? { sameAs: [...SITE.sameAs] } : {}),
   };
 }
 

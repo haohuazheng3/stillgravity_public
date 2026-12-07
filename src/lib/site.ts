@@ -17,6 +17,12 @@ export const SITE = {
   replyTime: "We reply to every message within two business days.",
   foundingYear: 2026,
   locale: "en_US",
+  /**
+   * Public profiles that belong to the brand, for Organization.sameAs. List only pages that exist, are public
+   * and carry the Still Gravity name; never a page that shows the owner's personal name. Add the Google Books
+   * and Open Library book records here once they are published.
+   */
+  sameAs: ["https://www.goodreads.com/user/show/206989571-still-gravity"],
 } as const;
 
 export const BOOK = {
