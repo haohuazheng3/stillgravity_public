@@ -262,6 +262,13 @@ describe("lookup", () => {
     expect(r.next?.href).toBe("/book");
     expect(r.tone).toBe("mixed");
   });
+  it("takes an entry with no chapter and uses its own link words", () => {
+    const e = { id: "free", label: "A book", group: "a", short: "s", title: "t", verdict: "v", move: "m", href: "/blog/x/z", hrefLabel: "our summary of this book" };
+    const r = lookupResult(tool, e);
+    expect(r.chapter).toBeUndefined();
+    expect(r.next).toEqual({ href: "/blog/x/z", label: "our summary of this book" });
+    expect(lookupResult(tool, { ...e, href: undefined, hrefLabel: undefined }).next?.href).toBe("/book");
+  });
 });
 
 describe("checklist", () => {

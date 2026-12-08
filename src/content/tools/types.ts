@@ -349,11 +349,13 @@ export interface LookupEntry {
   move: string;
   /** Optional exact words to adapt. */
   say?: string;
-  /** Book chapter the entry comes from, e.g. "11.3". */
-  chapter: string;
+  /** Book chapter the entry comes from, e.g. "11.3". Optional: an entry with no chapter sends the reader to its href or the tool's `next`. */
+  chapter?: string;
   tone?: Tone;
   /** A guide that covers this entry in depth. */
   href?: string;
+  /** Words for the href link; default "the full guide to this one". */
+  hrefLabel?: string;
 }
 
 export interface LookupTool {

@@ -107,7 +107,7 @@ export function lookupResult(tool: LookupTool, entry: LookupEntry): ToolResult {
     say: entry.say,
     chapter: entry.chapter,
     tone: entry.tone ?? "good",
-    next: entry.href ? { href: entry.href, label: "the full guide to this one" } : tool.next,
+    next: entry.href ? { href: entry.href, label: entry.hrefLabel ?? "the full guide to this one" } : tool.next,
   };
 }
 

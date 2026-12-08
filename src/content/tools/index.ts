@@ -34,6 +34,6 @@ export function toolChapters(tool: Tool): string[] {
   if (tool.kind === "generator" || tool.kind === "ladder") return [tool.chapter];
   const real = (xs: (string | undefined)[]) => [...new Set(xs.filter((c): c is string => !!c))];
   if (tool.kind === "decoder") return real(tool.phrases.flatMap((p) => Object.values(p.readings).map((r) => r!.chapter)));
-  if (tool.kind === "lookup") return [...new Set(tool.entries.map((e) => e.chapter))];
+  if (tool.kind === "lookup") return real(tool.entries.map((e) => e.chapter));
   return real(tool.results.map((r) => r.chapter));
 }

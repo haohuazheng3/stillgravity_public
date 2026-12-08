@@ -120,11 +120,11 @@ export function LookupCatalog({ tool }: { tool: LookupTool }) {
               <div key={e.id} id={LOOKUP_ID + "-" + e.id} className="scroll-mt-28 rounded-2xl bg-slab-2 px-4 py-3">
                 <dt className="text-[1rem] font-semibold text-ink">{e.label}</dt>
                 <dd className="mt-1 text-[0.95rem] leading-relaxed text-ink-2">{e.short}</dd>
-                <dd className="mt-1 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink-4">Chapter {e.chapter}</dd>
+                {e.chapter ? <dd className="mt-1 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink-4">Chapter {e.chapter}</dd> : null}
                 {e.href ? (
                   <dd className="mt-1 text-[0.88rem]">
                     <a href={e.href} className="font-semibold text-accent-text underline-offset-4 hover:underline">
-                      The full guide →
+                      {e.hrefLabel ? e.hrefLabel.charAt(0).toUpperCase() + e.hrefLabel.slice(1) : "The full guide"} →
                     </a>
                   </dd>
                 ) : null}
