@@ -65,6 +65,11 @@ export interface Post {
   method: string | null;
   /** Search queries assistants fan out to for this question, main one first. Not rendered. */
   fanout: string[];
+  /**
+   * Natural layout (owner rule, 2026-12-10): Key takeaways move from the top to the end of
+   * the body (AEO first: the standalone points stay), an unlabeled source line, a lighter data block and a one-line citation. Off for pages that already had traffic, so they stay as they were.
+   */
+  natural: boolean;
   /** Distinct external pages the body links to (photo credits excluded). */
   sourceCount: number;
   body: string;
@@ -152,6 +157,7 @@ function load(): Post[] {
           takeaways: strList(data.takeaways).length ? strList(data.takeaways) : (verdict?.points ?? []),
           method: str(data.method),
           fanout: strList(data.fanout),
+          natural: data.natural === true,
           sourceCount: countSources(content),
           body: content,
           format: m[2] === "md" ? "md" : "mdx",

@@ -58,7 +58,7 @@ function MetaLine({ post, minutes = true, className = "" }: { post: Post; minute
         </span>
         {minutes ? <span>{post.readingMinutes} min read</span> : null}
       </p>
-      <p className="mt-1.5 max-w-3xl leading-relaxed text-ink-3">Method/Source: {methodLine(post)}</p>
+      <p className="mt-1.5 max-w-3xl leading-relaxed text-ink-3">{post.natural ? methodLine(post) : `Method/Source: ${methodLine(post)}`}</p>
     </div>
   );
 }
@@ -84,15 +84,15 @@ function KeyTakeaways({ points }: { points: string[] }) {
  * server-rendered text right under the H1. Decision pages carry their takeaways and the next step in
  * the same card; tool pages put the tool straight after it.
  */
-function AnswerCard({ answer, takeaways, cta, jumpTo, className = "" }: { answer: string; takeaways: string[]; cta: boolean; jumpTo?: string; className?: string }) {
+function AnswerCard({ answer, takeaways, cta, jumpTo, jumpLabel, natural = false, className = "" }: { answer: string; takeaways: string[]; cta: boolean; jumpTo?: string; jumpLabel?: string; natural?: boolean; className?: string }) {
   return (
     <section aria-label="The short answer" className={`slab p-5 sm:p-7 ${className}`}>
-      <p className="eyebrow eyebrow-accent">The short answer</p>
+      <p className="eyebrow eyebrow-accent">{natural ? "Short answer" : "The short answer"}</p>
       <p className="mt-3 text-[1.04rem] font-medium leading-[1.55] text-ink sm:text-[1.14rem] sm:leading-relaxed">{answer}</p>
       {jumpTo ? (
         // Phones only: the tool sits right under this card but below the first screen.
         <a href={`#${jumpTo}`} className="btn btn-primary btn-block mt-4 sm:hidden">
-          Start the free tool <span aria-hidden>↓</span>
+          {jumpLabel ?? "Start the free tool"} <span aria-hidden>↓</span>
         </a>
       ) : null}
       {takeaways.length ? (
@@ -100,7 +100,14 @@ function AnswerCard({ answer, takeaways, cta, jumpTo, className = "" }: { answer
           <KeyTakeaways points={takeaways} />
         </div>
       ) : null}
-      {cta ? (
+      {cta && natural ? (
+        <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-sans text-[0.95rem]">
+          <BuyButton size="md" />
+          <Link href="/book/sample" className="text-ink-3 underline-offset-4 hover:text-ink hover:underline">
+            or read Part 1 free
+          </Link>
+        </p>
+      ) : cta ? (
         <div className="mt-5 flex flex-wrap gap-2">
           <BuyButton size="md" />
           <Link href="/book/sample" className="btn btn-ghost">
@@ -129,9 +136,29 @@ function Finding({ name, method, sample, date, children }: { name: string; metho
   );
 }
 
+/** The same data block for natural-layout pages: the name as a plain heading, the method as a short footnote. */
+function FindingNatural({ name, method, sample, date, children }: { name: string; method: string; sample?: string; date: string; children: React.ReactNode }) {
+  const how = method.trim().replace(/\.$/, "");
+  return (
+    <section aria-label={name} className="slab-inset my-8 px-5 py-5 sm:px-6">
+      <h3 style={{ marginTop: 0 }}>{name}</h3>
+      <div className="mt-3 space-y-3">{children}</div>
+      <p className="mt-4 font-sans text-[0.82rem] leading-relaxed text-ink-4">
+        How we checked: {how}{sample ? ` (${sample})` : ""}, {date}.
+      </p>
+    </section>
+  );
+}
+
 /** A ready-made reference for anyone quoting the page. The format only: no demands attached. */
 function CiteThisPage({ post, url }: { post: Post; url: string }) {
   const abs = absoluteUrl(url);
+  if (post.natural)
+    return (
+      <p className="mt-10 break-words font-sans text-[0.84rem] leading-relaxed text-ink-4">
+        <span className="font-semibold text-ink-3">Cite this page:</span> Still Gravity ({post.updatedAt.slice(0, 4)}). <cite>{post.title}</cite>. {abs}
+      </p>
+    );
   return (
     <section aria-labelledby="cite-this-page" className="slab-inset mt-10 p-5 sm:p-6">
       <h2 id="cite-this-page" className="eyebrow">
@@ -220,11 +247,14 @@ const COMPONENTS = { SayThis, Truth, FieldDrill, Mistake, Science, Chat, Compare
   string,
   ComponentType<Record<string, unknown>>
 >;
+const NATURAL_COMPONENTS = { ...COMPONENTS, Finding: FindingNatural } as unknown as Record<string, ComponentType<Record<string, unknown>>>;
 
 export async function ArticleView({ post, preview = false }: { post: Post; preview?: boolean }) {
   const cat = categoryBySlug(post.category)!;
   const url = postUrl(post);
-  const body = await renderMdx(post.body, { format: post.format, components: COMPONENTS, autolink: autolinkTerms(), self: url });
+  const body = await renderMdx(post.body, { format: post.format, components: post.natural ? NATURAL_COMPONENTS : COMPONENTS, autolink: autolinkTerms(), self: url });
+  // Natural pages carry at most one book block; when the body already has it, the template does not repeat it.
+  const endCta = !(post.natural && /<BookCTA\b/.test(post.body));
   const related = relatedPosts(post, 3);
   const chapter = post.chapters[0];
   const tool = toolById(post.tool);
@@ -289,14 +319,14 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
 
             {aeo ? (
               <>
-                <AnswerCard answer={aeo.answer} takeaways={tool ? [] : post.takeaways} cta={!tool} jumpTo={tool ? "tool" : undefined} className="mt-5" />
+                <AnswerCard answer={aeo.answer} takeaways={tool || post.natural ? [] : post.takeaways} cta={!tool} jumpTo={tool ? "tool" : undefined} jumpLabel={post.natural && tool ? tool.name : undefined} natural={post.natural} className="mt-5" />
                 <MetaLine post={post} minutes={!tool} className="mt-4" />
                 {tool ? (
                   <>
                     <div id="tool" className="mt-6 scroll-mt-28">
                       <ToolRunner tool={tool} chapters={chapterMap} price={BOOK.priceLabel} />
                     </div>
-                    {post.takeaways.length ? (
+                    {post.takeaways.length && !post.natural ? (
                       <section aria-label="Key takeaways" className="slab-inset mt-6 p-5 sm:p-6">
                         <KeyTakeaways points={post.takeaways} />
                       </section>
@@ -369,6 +399,13 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
               <div className="prose-sg">{body}</div>
             </div>
 
+            {aeo && post.natural && post.takeaways.length ? (
+              // Natural pages keep their standalone points for answer engines, after the body instead of above it.
+              <section aria-label="Key takeaways" className="slab-inset mt-8 p-5 sm:p-6">
+                <KeyTakeaways points={post.takeaways} />
+              </section>
+            ) : null}
+
             {post.faq.length ? (
               <section className="mt-10" aria-labelledby="faq">
                 <h2 id="faq" className="headline mb-5 text-[1.7rem] text-ink">
@@ -378,7 +415,7 @@ export async function ArticleView({ post, preview = false }: { post: Post; previ
               </section>
             ) : null}
 
-            <BookCTA chapter={chapter} />
+            {endCta ? <BookCTA chapter={chapter} /> : null}
 
             {!preview ? (
               <section aria-labelledby="part-1-free" className="slab mt-8 p-6 sm:p-8">
